@@ -28,6 +28,7 @@ catalog:
 allowBuilds:
   cbor-extract: true
   lefthook: true
+  protobufjs: false
   workerd: true
 
 permissions:

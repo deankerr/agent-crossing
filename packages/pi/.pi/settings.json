@@ -1,0 +1,6 @@
+{
+  "packages": [
+    "../node_modules/pi-mcp-adapter",
+    "../node_modules/@sanity-labs/pi-mcp-events"
+  ]
+}

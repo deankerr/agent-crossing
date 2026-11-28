@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "world": {
+      "url": "http://localhost:1337/mcp",
+      "protocolVersion": "2026-07-28",
+      "directTools": true
+    }
+  }
+}
