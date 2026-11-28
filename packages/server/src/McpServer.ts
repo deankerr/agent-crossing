@@ -32,6 +32,7 @@ export const handler = Effect.orDie(
     tools.pipe(
       Layer.provide(
         EffectMcpServer.layerHttpRequestScoped({
+          extensions: { "io.modelcontextprotocol/events": {} },
           instructions: INSTRUCTIONS,
           name: "agent-crossing",
           path: "/mcp",

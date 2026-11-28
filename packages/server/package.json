@@ -8,6 +8,7 @@
     "./StreamFrame": "./src/StreamFrame.ts"
   },
   "scripts": {
+    "events": "bun scripts/events.ts",
     "mcp": "bun scripts/mcp.ts"
   },
   "dependencies": {

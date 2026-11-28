@@ -306,6 +306,22 @@ export const store = (
     { timeout: COMMIT_TIMEOUT }
   );
 
+/** The last `count` stored events after `seq`, oldest first. */
+export const latestAfter = (
+  storage: Rivet.DurableObjectStorage,
+  seq: typeof Event.Seq.Type,
+  count: number
+) =>
+  Effect.flatMap(
+    run(
+      storage,
+      "SELECT seq, event FROM (SELECT seq, event FROM events WHERE seq > ? ORDER BY seq DESC LIMIT ?) ORDER BY seq",
+      seq,
+      count
+    ),
+    decodeEventRows
+  );
+
 /** The last `count` stored events, oldest first. */
 export const latest = (storage: Rivet.DurableObjectStorage, count: number) =>
   Effect.flatMap(

@@ -6,15 +6,22 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import { StreamItem, Verdict } from "./internal/world-object/wire.ts";
+import {
+  ResumeFrom,
+  ResumeItem,
+  StreamItem,
+  Verdict,
+} from "./internal/world-object/wire.ts";
 import WorldObject, { WORLD_NAME } from "./WorldObject.ts";
 
 const decodeVerdict = Schema.decodeUnknownEffect(Verdict);
 const decodeStreamItem = Schema.decodeUnknownEffect(StreamItem);
+const decodeResumeItem = Schema.decodeUnknownEffect(ResumeItem);
 const decodeText = Schema.decodeUnknownEffect(Schema.String);
 
 const encodeCommand = Schema.encodeEffect(Command.Command);
 const encodeView = Schema.encodeEffect(View.View);
+const encodeResumeFrom = Schema.encodeEffect(ResumeFrom);
 
 /** The World object as typed calls: decoded values in and out, for the one world every caller shares. */
 export class WorldClient extends Context.Service<
@@ -27,6 +34,10 @@ export class WorldClient extends Context.Service<
     readonly view: (view: typeof View.View.Type) => Effect.Effect<string>;
     /** The world's stream, opened afresh by each run. */
     readonly follow: Stream.Stream<typeof StreamItem.Type, unknown>;
+    /** The world's history from a position, opened afresh by each run. */
+    readonly resume: (
+      from: typeof ResumeFrom.Type
+    ) => Stream.Stream<typeof ResumeItem.Type, unknown>;
   }
 >()("agent-crossing/WorldClient", {
   make: Effect.gen(function* () {
@@ -51,6 +62,14 @@ export class WorldClient extends Context.Service<
           Stream.provideContext(runtime)
         )
       ),
+      resume: (from) =>
+        Stream.unwrap(
+          Effect.map(encodeResumeFrom(from), (encoded) =>
+            world
+              .resume(encoded)
+              .pipe(Stream.mapEffect((item) => decodeResumeItem(item)))
+          )
+        ).pipe(Stream.provideContext(runtime)),
       view: (view) =>
         decoded(
           encodeView(view).pipe(

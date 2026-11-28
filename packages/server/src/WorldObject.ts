@@ -17,25 +17,43 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import * as Cluster from "./Cluster.ts";
+import * as Replay from "./internal/world-object/replay.ts";
 import * as Storage from "./internal/world-object/storage.ts";
-import { StreamItem, Verdict } from "./internal/world-object/wire.ts";
+import {
+  ResumeFrom,
+  ResumeItem,
+  StreamItem,
+  Verdict,
+} from "./internal/world-object/wire.ts";
 import * as StreamFrame from "./StreamFrame.ts";
 
 /** The one world every caller shares. */
 export const WORLD_NAME = "world-6";
 
-const HEARTBEAT_INTERVAL = Duration.seconds(15);
+/** How often the World object's streams send a heartbeat. */
+export const HEARTBEAT_INTERVAL = Duration.seconds(15);
 
 const decodeCommand = Schema.decodeUnknownEffect(Command.Command);
 const decodeView = Schema.decodeUnknownEffect(View.View);
+const decodeResumeFrom = Schema.decodeUnknownEffect(ResumeFrom);
 
 const encodeVerdict = Schema.encodeEffect(Verdict);
 const encodeStreamItem = Schema.encodeEffect(StreamItem);
+const encodeResumeItem = Schema.encodeEffect(ResumeItem);
 
 const heartbeat = StreamItem.cases.Heartbeat.make({});
 
 const framed = (frame: typeof StreamFrame.StreamFrame.Type) =>
   StreamItem.cases.Frame.make({ frame });
+
+const beating = <A, B, E>(stream: Stream.Stream<A, E>, beat: B) =>
+  Stream.merge(
+    Stream.map(Stream.tick(HEARTBEAT_INTERVAL), () => beat),
+    stream
+  );
+
+const resumeItemOf = ({ event, seq }: Storage.Happened) =>
+  ResumeItem.cases.Happened.make({ event, seq });
 
 const instance = Effect.gen(function* () {
   const { storage } = yield* Rivet.DurableObjectState;
@@ -111,13 +129,58 @@ const instance = Effect.gen(function* () {
               )
           );
 
-          const beats = Stream.map(
-            Stream.tick(HEARTBEAT_INTERVAL),
-            () => heartbeat
+          return beating(Stream.concat(opening, happenings), heartbeat).pipe(
+            Stream.mapEffect((item) => Effect.orDie(encodeStreamItem(item)))
+          );
+        })
+      ),
+    resume: (from: typeof ResumeFrom.Encoded) =>
+      Stream.unwrap(
+        Effect.gen(function* () {
+          const { after, floor } = yield* Effect.orDie(decodeResumeFrom(from));
+
+          // WARNING: subscribe, read the head and read the replay in one serialised step, or events are lost or repeated.
+          const opened = yield* serialised(
+            Effect.gen(function* () {
+              const subscription = yield* PubSub.subscribe(live);
+
+              const pending = yield* Option.match(after, {
+                onNone: () => Effect.succeed(Arr.empty<Storage.Happened>()),
+                onSome: (seq) =>
+                  Effect.orDie(
+                    Storage.latestAfter(storage, seq, Replay.REPLAY_MAX + 1)
+                  ),
+              });
+
+              const start = Replay.start({
+                after,
+                floor,
+                head: yield* Ref.get(head),
+                stored: pending,
+              });
+
+              return { start, subscription };
+            })
           );
 
-          return Stream.merge(beats, Stream.concat(opening, happenings)).pipe(
-            Stream.mapEffect((item) => Effect.orDie(encodeStreamItem(item)))
+          const started = ResumeItem.cases.Started.make({
+            after: opened.start.after,
+            truncated: opened.start.truncated,
+          });
+
+          const history = Stream.concat(
+            Stream.fromIterable(Arr.map(opened.start.replay, resumeItemOf)),
+            Stream.map(
+              Stream.fromSubscription(opened.subscription),
+              resumeItemOf
+            )
+          );
+
+          return Stream.concat(
+            Stream.succeed(started),
+            beating(history, ResumeItem.cases.Heartbeat.make({}))
+          ).pipe(
+            Stream.mapEffect((item) => Effect.orDie(encodeResumeItem(item)))
           );
         })
       ),

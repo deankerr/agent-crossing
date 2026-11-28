@@ -2,8 +2,10 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Effect from "effect/Effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as Option from "effect/Option";
 
 import * as EventStream from "./EventStream.ts";
+import * as McpEvents from "./McpEvents.ts";
 import * as McpServer from "./McpServer.ts";
 import * as WorldClient from "./WorldClient.ts";
 
@@ -16,6 +18,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
   Effect.gen(function* () {
     const mcp = yield* McpServer.handler;
     const events = yield* EventStream.handler;
+    const mcpEvents = yield* McpEvents.handler;
 
     return {
       fetch: Effect.gen(function* () {
@@ -28,6 +31,14 @@ export default class Api extends Cloudflare.Worker<Api>()(
 
         if (pathname === "/events" && request.method === "GET") {
           return events();
+        }
+
+        if (pathname === "/mcp" && McpEvents.isFor(request)) {
+          const answered = yield* mcpEvents(request);
+
+          if (Option.isSome(answered)) {
+            return answered.value;
+          }
         }
 
         if (pathname === "/mcp") {

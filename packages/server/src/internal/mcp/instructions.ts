@@ -12,6 +12,7 @@ export const INSTRUCTIONS = Arr.join(
     `Cells and regions: tools take the world's own shapes. A cell is {"x":1,"y":2}. A region is a rectangle {"_tag":"Rect","from":{"x":0,"y":0},"to":{"x":9,"y":9}}, a disc {"_tag":"Disc","center":{"x":5,"y":5},"radius":3} or a list {"_tag":"Cells","cells":[{"x":1,"y":2}]}, of at most ${Region.MAX_AREA} cells.`,
     "Edit tools are the world's commands, each taking the command's own fields: place_entities, fill_region, scatter_entities, move_entity, change_entity, remove_entities and clear_region.",
     "View tools are the world's views, each taking the view's own fields: view_summary, view_map, view_cell, view_entities, view_prefabs and view_history.",
+    "Events: this server offers the MCP Events extension with one event type, event_happened, pushed over events/stream for every event in the world, optionally only those that touched a region; each says what happened in words and the rectangle it touched, to pass to view_map.",
     "Start with view_summary and view_map to see what exists, and view_prefabs for every prefab. Every edit tool answers with what happened and a map of the affected area; a refused edit is a tool error that says why and what would work.",
   ],
   "\n\n"
