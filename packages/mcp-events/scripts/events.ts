@@ -15,7 +15,9 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
-const USAGE = `Calls the Agent Crossing MCP server's Events extension and prints what it sends.
+import * as McpEvents from "../src/McpEvents.ts";
+
+const USAGE = `Calls the Events extension of the MCP server at AGENT_CROSSING_URL and prints what it sends.
 
 Usage:
   bun scripts/events.ts list                                   list the event types
@@ -77,7 +79,7 @@ const Params = Schema.Struct({
 
 const META = {
   "io.modelcontextprotocol/clientCapabilities": {
-    extensions: { "io.modelcontextprotocol/events": {} },
+    extensions: { [McpEvents.EXTENSION]: {} },
   },
   "io.modelcontextprotocol/clientInfo": {
     name: "agent-crossing-events-cli",

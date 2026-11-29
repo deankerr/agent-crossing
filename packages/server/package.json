@@ -8,11 +8,11 @@
     "./StreamFrame": "./src/StreamFrame.ts"
   },
   "scripts": {
-    "events": "bun scripts/events.ts",
     "mcp": "bun scripts/mcp.ts"
   },
   "dependencies": {
     "@agent-crossing/definitions": "workspace:*",
+    "@agent-crossing/mcp-events": "workspace:*",
     "@agent-crossing/views": "workspace:*",
     "@agent-crossing/world": "workspace:*",
     "@alchemy.run/cloudflare": "catalog:",

@@ -1,0 +1,25 @@
+{
+  "name": "@agent-crossing/mcp-events",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./EventType": "./src/EventType.ts",
+    "./McpEvents": "./src/McpEvents.ts"
+  },
+  "scripts": {
+    "events": "bun scripts/events.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-bun": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
+  }
+}

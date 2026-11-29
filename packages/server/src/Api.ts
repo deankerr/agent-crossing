@@ -1,11 +1,12 @@
+import * as McpEvents from "@agent-crossing/mcp-events/McpEvents";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Effect from "effect/Effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Option from "effect/Option";
 
+import * as EventHappened from "./EventHappened.ts";
 import * as EventStream from "./EventStream.ts";
-import * as McpEvents from "./McpEvents.ts";
 import * as McpServer from "./McpServer.ts";
 import * as WorldClient from "./WorldClient.ts";
 
@@ -18,7 +19,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
   Effect.gen(function* () {
     const mcp = yield* McpServer.handler;
     const events = yield* EventStream.handler;
-    const mcpEvents = yield* McpEvents.handler;
+    const mcpEvents = McpEvents.handler([yield* EventHappened.eventType]);
 
     return {
       fetch: Effect.gen(function* () {

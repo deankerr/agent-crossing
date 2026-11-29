@@ -37,6 +37,13 @@ const effectPromiseBoundaries = {
   "typescript/promise-function-async": "off",
 } satisfies Rules;
 
+const effectVitestTests = {
+  "vitest/no-standalone-expect": [
+    "error",
+    { additionalTestBlockFunctions: ["it.effect"] },
+  ],
+} satisfies Rules;
+
 const noInternals = {
   message:
     "Only the modules a package lists in its exports are public; internal/ is for the package itself.",
@@ -117,9 +124,9 @@ export default defineConfig({
               noInternals,
               {
                 message:
-                  "The World object reads only the world and views packages; McpServer, EventStream and Api read it, never the other way.",
+                  "The World object reads only the world and views packages; McpServer, EventStream, EventHappened and Api read it, never the other way.",
                 regex:
-                  "(^|/)(McpServer|EventStream|Api)(\\.ts)?$|/internal/(mcp|event-stream)/|^\\.\\./(mcp|event-stream)/",
+                  "(^|/)(McpServer|EventStream|EventHappened|Api)(\\.ts)?$|/internal/(mcp|event-stream|event-happened)/|^\\.\\./(mcp|event-stream|event-happened)/",
               },
             ],
           },
@@ -130,6 +137,7 @@ export default defineConfig({
       files: [
         "packages/definitions/src/*.ts",
         "packages/generator/src/*.ts",
+        "packages/mcp-events/src/*.ts",
         "packages/server/src/*.ts",
         "packages/views/src/*.ts",
         "packages/world/src/*.ts",
@@ -146,6 +154,23 @@ export default defineConfig({
               {
                 message:
                   "The definitions package reads no other package; world, server and web read definitions, never the other way.",
+                regex: "^@agent-crossing/",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: ["packages/mcp-events/**"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                message:
+                  "The mcp-events package is the Events extension alone and reads none of our packages; server reads it, never the other way.",
                 regex: "^@agent-crossing/",
               },
             ],
@@ -205,6 +230,11 @@ export default defineConfig({
           },
         ],
       },
+    },
+    {
+      files: ["**/*.test.ts"],
+      plugins: ["vitest"],
+      rules: effectVitestTests,
     },
   ],
   rules: {
