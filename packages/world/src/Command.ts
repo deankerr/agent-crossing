@@ -9,13 +9,11 @@ import type * as Event from "./Event.ts";
 import * as Decide from "./internal/decide.ts";
 import type * as Refusal from "./Refusal.ts";
 import * as Region from "./Region.ts";
+import * as Walk from "./Walk.ts";
 import type * as World from "./World.ts";
 
 export const SCATTER_MAX_PREFABS = 16;
 export const PLACE_MAX_ENTITIES = 4096;
-
-/** How long one step of a walk takes, in milliseconds. */
-export const STEP_MS = 500;
 
 const Prefab = Prefabs.Name.annotate({
   description: "The name of a prefab.",
@@ -90,7 +88,7 @@ export const WalkEntity = Schema.TaggedStruct("WalkEntity", {
   entity: Id,
   to: Cell.Cell,
 }).annotate({
-  description: `Sets an entity walking to a cell by the shortest path, one step of ${STEP_MS} ms to a cell north, south, east or west, through places its habitat allows and around obstacles. A walk begins from where the entity is now, even partway through another walk. Refused if the entity has no habitat, is already there, the cell has no floor, is outside its habitat, has its layer taken or holds an obstacle, or no path leads there.`,
+  description: `Sets an entity walking to a cell by the shortest path, one step of ${Walk.STEP_MS} ms to a cell north, south, east or west, through places its habitat allows and around obstacles. A walk begins from where the entity is now, even partway through another walk. Refused if the entity has no habitat, is already there, the cell has no floor, is outside its habitat, has its layer taken or holds an obstacle, or no path leads there.`,
 });
 
 export const ChangeEntity = Schema.TaggedStruct("ChangeEntity", {
@@ -172,8 +170,7 @@ export const decide = (
       FillRegion: (filling) =>
         Result.succeed(Decide.fill(world, edit, filling)),
       MoveEntity: ({ entity, to }) => Decide.move(world, edit, entity, to),
-      WalkEntity: ({ entity, to }) =>
-        Decide.walk(world, edit, entity, to, STEP_MS),
+      WalkEntity: ({ entity, to }) => Decide.walk(world, edit, entity, to),
       PlaceEntities: ({ entities }) => Decide.place(world, edit, entities),
       RemoveEntities: ({ entities }) => Decide.remove(world, entities),
       ScatterEntities: (scattering) =>

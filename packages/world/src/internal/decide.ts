@@ -11,10 +11,10 @@ import * as Entity from "../Entity.ts";
 import * as Event from "../Event.ts";
 import * as Refusal from "../Refusal.ts";
 import * as Region from "../Region.ts";
+import * as Walk from "../Walk.ts";
 import * as World from "../World.ts";
 import { ensurePlaceable, misfitsIn } from "./placement.ts";
 import { seededRandom } from "./random.ts";
-import { shortestPath } from "./walking.ts";
 
 type Present = typeof Entity.Entity.Type;
 
@@ -279,16 +279,11 @@ export const move = (world: World.World, edit: Edit, id: Id, to: At) =>
   });
 
 /**
- * Sets an entity walking from where it is at `edit.at` to `to`, by the
- * shortest path. The walk is checked only here, at its start.
+ * Sets an entity walking from where it is at `edit.at` to `to`, through the
+ * cells its habitat allows and around obstacles. The walk is checked only
+ * here, at its start.
  */
-export const walk = (
-  world: World.World,
-  edit: Edit,
-  id: Id,
-  to: At,
-  stepMs: number
-) =>
+export const walk = (world: World.World, edit: Edit, id: Id, to: At) =>
   Result.gen(function* () {
     const entity = yield* existing(world, id);
     const components = Entity.components(entity);
@@ -316,31 +311,22 @@ export const walk = (
       );
     }
 
-    const path = yield* Option.match(
-      shortestPath(
-        from,
-        to,
-        (cell) =>
-          Option.exists(World.placeAt(world, cell), (found) =>
-            Entity.habitat(components).includes(found)
-          ) && Option.isNone(obstacleAt(world, cell, id))
-      ),
-      {
-        onNone: () => Result.fail(new Refusal.NoPath({ entity: id, from, to })),
-        onSome: Result.succeed,
-      }
-    );
+    const open = (cell: At) =>
+      Option.exists(World.placeAt(world, cell), (found) =>
+        Entity.habitat(components).includes(found)
+      ) && Option.isNone(obstacleAt(world, cell, id));
+
+    const walking = yield* Option.match(Walk.begin(from, to, edit.at, open), {
+      onNone: () => Result.fail(new Refusal.NoPath({ entity: id, from, to })),
+      onSome: Result.succeed,
+    });
 
     return outcome(
       [],
       [
         Event.Event.cases.EntityWalked.make({
           ...edit,
-          entity: {
-            ...entity,
-            cell: to,
-            walk: { path, startedAt: edit.at, stepMs },
-          },
+          entity: { ...entity, cell: to, walk: walking },
         }),
       ]
     );

@@ -2,6 +2,7 @@ import * as View from "@agent-crossing/views/View";
 import * as Cell from "@agent-crossing/world/Cell";
 import * as Command from "@agent-crossing/world/Command";
 import type * as Entity from "@agent-crossing/world/Entity";
+import * as Walk from "@agent-crossing/world/Walk";
 import * as Toolkit from "effect/ai/Toolkit";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
@@ -18,7 +19,7 @@ const look = queryTool("look", {
 const walkTo = editTool(
   "walk_to",
   {
-    description: `Starts walking to a cell by the shortest path, one step of ${Command.STEP_MS} ms to a cell north, south, east or west, around obstacles and through places you may be. A walk begins from where you are now, even partway through another walk, which it replaces. The result says how long the walk takes and shows a map of it; refused if no path leads there.`,
+    description: `Starts walking to a cell by the shortest path, one step of ${Walk.STEP_MS} ms to a cell north, south, east or west, around obstacles and through places you may be. A walk begins from where you are now, even partway through another walk, which it replaces. The result says how long the walk takes and shows a map of it; refused if no path leads there.`,
     parameters: Schema.Struct({
       cell: Cell.Cell.annotate({ description: "The cell to walk to." }),
     }),
