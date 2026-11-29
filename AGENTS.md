@@ -42,6 +42,10 @@ The one Alchemy stack is `alchemy.run.ts` at the root, and its commands run from
 - **Develop**: `pnpm dev` runs everything on this machine, with Rivet on the local Docker swarm
 - **Deploy the persistent world**: `pnpm exec alchemy deploy --stage persistent`, to Rivet Cloud and Cloudflare; preview with `pnpm exec alchemy plan --stage persistent`
 
+### Without a server
+
+`pnpm --filter @agent-crossing/web dev` runs the web app alone on plain Vite, on a free port, with a world built in the page: a landscape from the generator (`?world=local`, with `&seed=`, `&width=` and `&height=`; the default without `VITE_WORLD_URL`), or every prefab on grass (`?world=gallery`). A local world is still and has no MCP endpoint, so no agent can act in it.
+
 Read `notes/deploy-skew.md` before a deploy that changes the World object's methods or stored tables. After a node restart or such a deploy, the first call can hang for about 45 seconds while Rivet reschedules the object.
 
 ## Module structure
@@ -67,4 +71,4 @@ One world, kept in one place and reached over MCP. Each package's `package.json`
 - `packages/web` The web app, holding the 3D spectator view
 - `packages/pi` A Pi agent set up to live in the world, for a developing agent to run and talk to
 
-Imports point one way: `definitions` ← `prefabs` ← `world` ← `views` ← `server`. `web` reads `world` and `views`. `generator` reads `definitions`, `prefabs` and `world`, and reaches the live world only over MCP. `server` reads `mcp-events`, which reads none of our packages. The world package holds no wording, and no text in `views` names an MCP tool.
+Imports point one way: `definitions` ← `prefabs` ← `world` ← `views` ← `server`. `web` reads `world`, `views`, `prefabs` and the generator's `Landscape`, and never `server`. `generator` reads `definitions`, `prefabs` and `world`, and reaches the live world only over MCP. `server` reads `mcp-events`, which reads none of our packages. The world package holds no wording, and no text in `views` names an MCP tool.

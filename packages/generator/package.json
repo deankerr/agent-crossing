@@ -5,6 +5,9 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
+  "exports": {
+    "./Landscape": "./src/Landscape.ts"
+  },
   "scripts": {
     "generate": "bun scripts/generate.ts",
     "test": "vitest run"

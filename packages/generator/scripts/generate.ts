@@ -1,7 +1,5 @@
 import * as Cell from "@agent-crossing/world/Cell";
 import * as Command from "@agent-crossing/world/Command";
-import * as Entity from "@agent-crossing/world/Entity";
-import * as Region from "@agent-crossing/world/Region";
 import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
 import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as McpClient from "effect/ai/McpClient";
@@ -16,7 +14,6 @@ import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Order from "effect/Order";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
@@ -86,38 +83,6 @@ const specOf = (argv: readonly string[]) =>
       }) satisfies Landscape.Spec
   );
 
-const layerRank = (entity: Landscape.NewEntity) => {
-  const { layer } = Entity.components(entity);
-
-  if (layer === "floor") {
-    return 0;
-  }
-
-  return layer === "liquid" ? 1 : 2;
-};
-
-const commandsFor = (spec: Landscape.Spec) => {
-  const ordered = Arr.sortWith(
-    Landscape.entities(spec),
-    layerRank,
-    Order.Number
-  );
-
-  return [
-    Command.ClearRegion.make({
-      region: Region.sized(spec.origin, spec.width, spec.height),
-      removing: Command.Clearing.cases.Terrain.make({}),
-    }),
-    ...Arr.filterMap(
-      Arr.chunksOf(ordered, Command.PLACE_MAX_ENTITIES),
-      (batch) =>
-        Arr.isReadonlyArrayNonEmpty(batch)
-          ? Result.succeed(Command.PlaceEntities.make({ entities: batch }))
-          : Result.failVoid
-    ),
-  ];
-};
-
 const encodeCommand = Schema.encodeEffect(Command.Command);
 
 const endpoint = Effect.gen(function* () {
@@ -172,7 +137,7 @@ const summaryOf = (command: typeof Command.Command.Type) =>
 
 const lay = (spec: Landscape.Spec) =>
   Effect.gen(function* () {
-    const commands = commandsFor(spec);
+    const commands = Landscape.commands(spec);
 
     const tools = yield* Effect.flatMap(McpClient.McpClient, (client) =>
       client.listTools()

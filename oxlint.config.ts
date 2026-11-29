@@ -82,8 +82,8 @@ export default defineConfig({
               noInternals,
               {
                 message:
-                  "web reads world and views, and the stream's frames from @agent-crossing/views/StreamFrame; it never reads the server package.",
-                regex: "^@agent-crossing/server(/|$)",
+                  "web reads world, views, prefabs and the generator's Landscape, and the stream's frames from @agent-crossing/views/StreamFrame; it never reads the server package.",
+                regex: "^@agent-crossing/(server|mcp-events|pi)(/|$)",
               },
             ],
           },

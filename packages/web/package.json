@@ -4,8 +4,13 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "scripts": {
+    "dev": "vite"
+  },
   "dependencies": {
     "@agent-crossing/definitions": "workspace:*",
+    "@agent-crossing/generator": "workspace:*",
+    "@agent-crossing/prefabs": "workspace:*",
     "@agent-crossing/views": "workspace:*",
     "@agent-crossing/world": "workspace:*",
     "@react-three/drei": "catalog:",

@@ -3,8 +3,13 @@ import * as Level from "@agent-crossing/definitions/Level";
 import type * as Prefab from "@agent-crossing/definitions/Prefab";
 import * as Prefabs from "@agent-crossing/prefabs/Prefabs";
 import * as Cell from "@agent-crossing/world/Cell";
+import * as Command from "@agent-crossing/world/Command";
+import * as Entity from "@agent-crossing/world/Entity";
+import * as Region from "@agent-crossing/world/Region";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
 import type * as Biome from "./Biome.ts";
@@ -594,4 +599,37 @@ export const entities = (spec: Spec) => {
   }
 
   return placed;
+};
+
+const layerRank = (entity: NewEntity) => {
+  const { layer } = Entity.components(entity);
+
+  if (layer === "floor") {
+    return 0;
+  }
+
+  return layer === "liquid" ? 1 : 2;
+};
+
+/**
+ * The commands that lay the landscape on the world: clear the rectangle,
+ * terrain included, then place its entities, floors first, then liquids,
+ * then the rest, in batches the command allows.
+ */
+export const commands = (spec: Spec) => {
+  const ordered = Arr.sortWith(entities(spec), layerRank, Order.Number);
+
+  return [
+    Command.ClearRegion.make({
+      region: Region.sized(spec.origin, spec.width, spec.height),
+      removing: Command.Clearing.cases.Terrain.make({}),
+    }),
+    ...Arr.filterMap(
+      Arr.chunksOf(ordered, Command.PLACE_MAX_ENTITIES),
+      (batch) =>
+        Arr.isReadonlyArrayNonEmpty(batch)
+          ? Result.succeed(Command.PlaceEntities.make({ entities: batch }))
+          : Result.failVoid
+    ),
+  ];
 };

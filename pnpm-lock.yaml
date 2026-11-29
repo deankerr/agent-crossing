@@ -433,6 +433,12 @@ importers:
       '@agent-crossing/definitions':
         specifier: workspace:*
         version: link:../definitions
+      '@agent-crossing/generator':
+        specifier: workspace:*
+        version: link:../generator
+      '@agent-crossing/prefabs':
+        specifier: workspace:*
+        version: link:../prefabs
       '@agent-crossing/views':
         specifier: workspace:*
         version: link:../views

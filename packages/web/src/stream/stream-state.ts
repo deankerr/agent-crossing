@@ -9,7 +9,8 @@ import * as Option from "effect/Option";
 
 const HISTORY_LIMIT = 120;
 
-export type Connection = "connecting" | "live" | "reconnecting";
+/** How the world reaches the page; `local` is a still world built in it. */
+export type Connection = "connecting" | "live" | "local" | "reconnecting";
 
 /** One line of the history log. */
 export interface HistoryEntry {
@@ -139,6 +140,7 @@ export type Status =
   | "loading"
   | "reloading"
   | "live"
+  | "local"
   | "reconnecting";
 
 /** What the badge says, derived from the connection and the snapshot. */
