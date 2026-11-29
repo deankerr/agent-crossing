@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "rivet-actors": {
+      "source": "rivet-dev/skills",
+      "commit": "3b027b3d1b1a20c73a1497332d93b307d4112dbb",
+      "sourceType": "github",
+      "skillPath": "rivet-actors/SKILL.md",
+      "computedHash": "7ea899dce4fbf72eac2ab50e426e9514284e5da49b0e2a6a64a79831b53aa982"
+    },
+    "rivet-deploy-image": {
+      "source": "rivet-dev/skills",
+      "commit": "3b027b3d1b1a20c73a1497332d93b307d4112dbb",
+      "sourceType": "github",
+      "skillPath": "skills/rivet-deploy-image/SKILL.md",
+      "computedHash": "b439061af1e29938348488efcdcbfe0403815b16f20e9c4e16657a1c9473f873"
+    }
+  }
+}
