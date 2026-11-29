@@ -1,4 +1,5 @@
 import * as ReplyView from "@agent-crossing/views/ReplyView";
+import * as StreamFrame from "@agent-crossing/views/StreamFrame";
 import * as View from "@agent-crossing/views/View";
 import * as Command from "@agent-crossing/world/Command";
 import * as Entity from "@agent-crossing/world/Entity";
@@ -20,7 +21,6 @@ import * as Stream from "effect/Stream";
 import * as Cluster from "./Cluster.ts";
 import * as Storage from "./internal/world-object/storage.ts";
 import { LiveItem, StreamItem, Verdict } from "./internal/world-object/wire.ts";
-import * as StreamFrame from "./StreamFrame.ts";
 
 /** The one world every caller shares. */
 export const WORLD_NAME = "world-7";

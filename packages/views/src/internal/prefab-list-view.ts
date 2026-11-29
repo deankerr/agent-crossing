@@ -1,4 +1,4 @@
-import * as Prefabs from "@agent-crossing/definitions/Prefabs";
+import * as Prefabs from "@agent-crossing/prefabs/Prefabs";
 import * as Entity from "@agent-crossing/world/Entity";
 import * as Arr from "effect/Array";
 

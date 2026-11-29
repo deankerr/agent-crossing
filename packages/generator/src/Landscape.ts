@@ -1,7 +1,7 @@
 import type * as Components from "@agent-crossing/definitions/Components";
 import * as Level from "@agent-crossing/definitions/Level";
 import type * as Prefab from "@agent-crossing/definitions/Prefab";
-import * as Prefabs from "@agent-crossing/definitions/Prefabs";
+import * as Prefabs from "@agent-crossing/prefabs/Prefabs";
 import * as Cell from "@agent-crossing/world/Cell";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";

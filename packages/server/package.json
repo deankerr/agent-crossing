@@ -4,15 +4,13 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "exports": {
-    "./StreamFrame": "./src/StreamFrame.ts"
-  },
   "scripts": {
     "mcp": "bun scripts/mcp.ts"
   },
   "dependencies": {
     "@agent-crossing/definitions": "workspace:*",
     "@agent-crossing/mcp-events": "workspace:*",
+    "@agent-crossing/prefabs": "workspace:*",
     "@agent-crossing/views": "workspace:*",
     "@agent-crossing/world": "workspace:*",
     "@alchemy.run/cloudflare": "catalog:",

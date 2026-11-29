@@ -1,7 +1,6 @@
+import * as StreamFrame from "@agent-crossing/views/StreamFrame";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-
-import * as StreamFrame from "../../StreamFrame.ts";
 
 const encodeFrameJson = Schema.encodeEffect(
   Schema.fromJsonString(StreamFrame.StreamFrame)

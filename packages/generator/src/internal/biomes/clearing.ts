@@ -1,4 +1,4 @@
-import * as Prefabs from "@agent-crossing/definitions/Prefabs";
+import * as Prefabs from "@agent-crossing/prefabs/Prefabs";
 
 import * as Biome from "../../Biome.ts";
 

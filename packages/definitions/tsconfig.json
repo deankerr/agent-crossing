@@ -4,10 +4,9 @@
     "plugins": [
       {
         "name": "@effect/language-service",
-        "diagnostics": false,
-        "allowedUnstableApis": ["@effect/vitest"]
+        "diagnostics": false
       }
     ]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts"]
+  "include": ["src/**/*.ts"]
 }

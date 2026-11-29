@@ -82,29 +82,8 @@ export default defineConfig({
               noInternals,
               {
                 message:
-                  "web reads only the stream's frames from the server package, @agent-crossing/server/StreamFrame.",
-                group: [
-                  "@agent-crossing/server",
-                  "@agent-crossing/server/*",
-                  "!@agent-crossing/server/StreamFrame",
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    },
-    {
-      files: ["packages/server/src/StreamFrame.ts"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          {
-            patterns: [
-              {
-                message:
-                  "StreamFrame is read by web, so it imports nothing from Alchemy, Rivet or Cloudflare.",
-                regex: "alchemy|rivet|cloudflare",
+                  "web reads world and views, and the stream's frames from @agent-crossing/views/StreamFrame; it never reads the server package.",
+                regex: "^@agent-crossing/server(/|$)",
               },
             ],
           },
@@ -138,6 +117,7 @@ export default defineConfig({
         "packages/definitions/src/*.ts",
         "packages/generator/src/*.ts",
         "packages/mcp-events/src/*.ts",
+        "packages/prefabs/src/*.ts",
         "packages/server/src/*.ts",
         "packages/views/src/*.ts",
         "packages/world/src/*.ts",
@@ -153,8 +133,27 @@ export default defineConfig({
             patterns: [
               {
                 message:
-                  "The definitions package reads no other package; world, server and web read definitions, never the other way.",
+                  "The definitions package reads no other package; prefabs, world, views, generator, server and web read definitions, never the other way.",
                 regex: "^@agent-crossing/",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: ["packages/prefabs/**"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              noInternals,
+              {
+                message:
+                  "The prefabs package reads only definitions; world, views, generator and server read prefabs, never the other way.",
+                regex:
+                  "^@agent-crossing/(generator|mcp-events|pi|prefabs|server|views|web|world)(/|$)",
               },
             ],
           },
@@ -187,7 +186,7 @@ export default defineConfig({
             patterns: [
               {
                 message:
-                  "The world package reads only definitions; generator, views, server and web read world, never the other way.",
+                  "The world package reads only definitions and prefabs; generator, views, server and web read world, never the other way.",
                 regex: "^@agent-crossing/(generator|server|views|web)(/|$)",
               },
             ],
@@ -205,7 +204,7 @@ export default defineConfig({
               noInternals,
               {
                 message:
-                  "The generator reads only definitions and world, and reaches the live world over MCP like any other caller.",
+                  "The generator reads only definitions, prefabs and world, and reaches the live world over MCP like any other caller.",
                 regex: "^@agent-crossing/(server|views|web)(/|$)",
               },
             ],
@@ -223,8 +222,13 @@ export default defineConfig({
               noInternals,
               {
                 message:
-                  "The views package reads only world and definitions; server and web read views, never the other way.",
+                  "The views package reads only definitions, prefabs and world; server and web read views, never the other way.",
                 regex: "^@agent-crossing/(server|web)(/|$)",
+              },
+              {
+                message:
+                  "The views package is read by web, so it imports nothing from Alchemy, Rivet or Cloudflare.",
+                regex: "alchemy|rivet|cloudflare",
               },
             ],
           },

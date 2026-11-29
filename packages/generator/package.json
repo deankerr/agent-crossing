@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@agent-crossing/definitions": "workspace:*",
+    "@agent-crossing/prefabs": "workspace:*",
     "@agent-crossing/world": "workspace:*",
     "@effect/platform-bun": "catalog:",
     "effect": "catalog:"

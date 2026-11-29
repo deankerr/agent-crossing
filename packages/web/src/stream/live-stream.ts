@@ -1,4 +1,4 @@
-import * as StreamFrame from "@agent-crossing/server/StreamFrame";
+import * as StreamFrame from "@agent-crossing/views/StreamFrame";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";

@@ -9,11 +9,13 @@
     "./CellView": "./src/CellView.ts",
     "./EventText": "./src/EventText.ts",
     "./ReplyView": "./src/ReplyView.ts",
+    "./StreamFrame": "./src/StreamFrame.ts",
     "./SummaryView": "./src/SummaryView.ts",
     "./View": "./src/View.ts"
   },
   "dependencies": {
     "@agent-crossing/definitions": "workspace:*",
+    "@agent-crossing/prefabs": "workspace:*",
     "@agent-crossing/world": "workspace:*",
     "effect": "catalog:"
   },

@@ -10,18 +10,12 @@
     "./Level": "./src/Level.ts",
     "./Model": "./src/Model.ts",
     "./Palette": "./src/Palette.ts",
-    "./Prefab": "./src/Prefab.ts",
-    "./Prefabs": "./src/Prefabs.ts"
-  },
-  "scripts": {
-    "test": "vitest run"
+    "./Prefab": "./src/Prefab.ts"
   },
   "dependencies": {
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@effect/vitest": "catalog:",
-    "@types/node": "catalog:",
-    "vitest": "catalog:"
+    "@types/node": "catalog:"
   }
 }

@@ -1,5 +1,5 @@
-import * as StreamFrame from "@agent-crossing/server/StreamFrame";
 import * as EventText from "@agent-crossing/views/EventText";
+import * as StreamFrame from "@agent-crossing/views/StreamFrame";
 import type * as Cell from "@agent-crossing/world/Cell";
 import type * as Entity from "@agent-crossing/world/Entity";
 import * as Event from "@agent-crossing/world/Event";

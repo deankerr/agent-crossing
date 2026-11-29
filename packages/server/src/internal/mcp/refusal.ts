@@ -1,4 +1,4 @@
-import * as Prefabs from "@agent-crossing/definitions/Prefabs";
+import * as Prefabs from "@agent-crossing/prefabs/Prefabs";
 import * as Cell from "@agent-crossing/world/Cell";
 import * as Entity from "@agent-crossing/world/Entity";
 import type * as Refusal from "@agent-crossing/world/Refusal";

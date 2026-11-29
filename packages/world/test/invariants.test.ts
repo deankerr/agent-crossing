@@ -1,5 +1,5 @@
 import * as Components from "@agent-crossing/definitions/Components";
-import * as Prefabs from "@agent-crossing/definitions/Prefabs";
+import * as Prefabs from "@agent-crossing/prefabs/Prefabs";
 import { describe, expect, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";

@@ -1,5 +1,5 @@
 import type * as Components from "@agent-crossing/definitions/Components";
-import * as Prefabs from "@agent-crossing/definitions/Prefabs";
+import * as Prefabs from "@agent-crossing/prefabs/Prefabs";
 import * as Cell from "@agent-crossing/world/Cell";
 import * as Entity from "@agent-crossing/world/Entity";
 import * as Region from "@agent-crossing/world/Region";

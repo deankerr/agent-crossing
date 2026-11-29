@@ -1,5 +1,5 @@
 import * as Components from "@agent-crossing/definitions/Components";
-import * as Prefabs from "@agent-crossing/definitions/Prefabs";
+import * as Prefabs from "@agent-crossing/prefabs/Prefabs";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
