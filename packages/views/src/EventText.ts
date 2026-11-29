@@ -1,9 +1,17 @@
 import * as Cell from "@agent-crossing/world/Cell";
 import * as Entity from "@agent-crossing/world/Entity";
 import * as Event from "@agent-crossing/world/Event";
+import * as Walk from "@agent-crossing/world/Walk";
 import * as Arr from "effect/Array";
+import * as Str from "effect/String";
 
-import { article, cellsWord, entitiesWord, nounOf } from "./internal/words.ts";
+import {
+  article,
+  called,
+  cellsWord,
+  entitiesWord,
+  nounOf,
+} from "./internal/words.ts";
 
 type Present = typeof Entity.Entity.Type;
 
@@ -73,4 +81,10 @@ export const sentence = (event: typeof Event.Event.Type) =>
     EntitiesRemoved: ({ entities }) => removed(entities),
     EntityMoved: ({ entity }) =>
       `Moved ${entity.id} to ${Cell.format(entity.cell)}`,
+    EntityWalked: ({ entity }) =>
+      `${Str.capitalize(called(entity))} began walking from ${Cell.format(Arr.headNonEmpty(entity.walk.path))} to ${Cell.format(Walk.destination(entity.walk))}`,
   });
+
+/** A character's own arrival at the end of its walk, as told to that character. */
+export const arrived = (cell: typeof Cell.Cell.Type) =>
+  `You arrived at ${Cell.format(cell)}.`;

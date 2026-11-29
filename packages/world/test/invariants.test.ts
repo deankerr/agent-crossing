@@ -90,6 +90,11 @@ const anyCommand = (random: SeededRandom) =>
         to: anyCell(random),
       }),
     () =>
+      Command.Command.cases.WalkEntity.make({
+        entity: Entity.idFor(1 + random.integer(200)),
+        to: anyCell(random),
+      }),
+    () =>
       Command.Command.cases.ChangeEntity.make({
         components: random.chance(0.5)
           ? { habitat: ["water"] }

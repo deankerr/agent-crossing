@@ -1,7 +1,9 @@
 import type * as Model from "@agent-crossing/definitions/Model";
 import * as Cell from "@agent-crossing/world/Cell";
 import * as Entity from "@agent-crossing/world/Entity";
+import * as Walk from "@agent-crossing/world/Walk";
 import type * as World from "@agent-crossing/world/World";
+import * as Arr from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 
@@ -11,6 +13,19 @@ import { paintedModelOf } from "./model-geometry.ts";
 import type { PaintedModel } from "./model-geometry.ts";
 
 type Id = typeof Entity.Id.Type;
+
+/** A point in the scene. */
+interface Spot {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** A walk as the scene draws it: a spot for each cell of its path. */
+interface Stride {
+  readonly spots: readonly [Spot, ...Spot[]];
+  readonly walk: typeof Walk.Walk.Type;
+}
 
 /** One entity as its model's instanced mesh draws it. */
 export interface EntityInstance {
@@ -24,6 +39,8 @@ export interface EntityInstance {
   readonly scale: number;
   /** The entity's own brightness. */
   readonly shade: number;
+  /** Its walk, when it has one; `x`, `y` and `z` are where the walk ends. */
+  readonly stride: Option.Option<Stride>;
 }
 
 /** The entities drawn with one painted model. */
@@ -203,6 +220,80 @@ const fenceCellsOf = (entities: Iterable<typeof Entity.Entity.Type>) => {
 
 const noFences: ReadonlySet<string> = new Set();
 
+const headingAlong = (from: Spot, to: Spot, otherwise: number) =>
+  from.x === to.x && from.z === to.z
+    ? otherwise
+    : Math.atan2(to.x - from.x, to.z - from.z);
+
+const strideOf = (
+  walk: typeof Walk.Walk.Type,
+  cells: ReadonlyMap<typeof Cell.Key.Type, CellContents>,
+  end: Spot
+) => {
+  const last = walk.path.length - 1;
+
+  const spots = Arr.map(walk.path, (cell, index) => {
+    const contents = cells.get(Cell.key(cell));
+
+    const surface =
+      contents === undefined
+        ? Option.none<number>()
+        : standingSurface(contents.floor, contents.liquid);
+
+    return index === last
+      ? end
+      : { x: cell.x, y: Option.getOrElse(surface, () => end.y), z: cell.y };
+  });
+
+  const stride: Stride = { spots, walk };
+
+  return stride;
+};
+
+/**
+ * Where an entity is drawn at `now`: along its walk, between the cell it has
+ * reached and the next, facing the way it goes; at the end once it arrives,
+ * facing the way it came.
+ */
+export const placeAt = (instance: EntityInstance, now: number) => {
+  if (Option.isNone(instance.stride)) {
+    return {
+      heading: instance.heading,
+      x: instance.x,
+      y: instance.y,
+      z: instance.z,
+    };
+  }
+
+  const { spots, walk } = instance.stride.value;
+  const last = spots.length - 1;
+  const { fraction, reached } = Walk.progress(walk, now);
+  const arrived = reached === last;
+  const from = spots[arrived ? Math.max(0, last - 1) : reached] ?? spots[0];
+  const to = spots[arrived ? last : reached + 1] ?? from;
+  const along = arrived ? 1 : fraction;
+
+  return {
+    heading: headingAlong(from, to, instance.heading),
+    x: from.x + (to.x - from.x) * along,
+    y: from.y + (to.y - from.y) * along,
+    z: from.z + (to.z - from.z) * along,
+  };
+};
+
+/** When the last of the instances' walks ends, if any has one. */
+export const lastArrival = (instances: readonly EntityInstance[]) => {
+  const arrivals = Arr.getSomes(
+    Arr.map(instances, ({ stride }) =>
+      Option.map(stride, ({ walk }) => Walk.arrivesAt(walk))
+    )
+  );
+
+  return arrivals.length === 0
+    ? Option.none<number>()
+    : Option.some(Math.max(...arrivals));
+};
+
 /**
  * Every entity but the floors and liquids, standing on its cell (at the top
  * of the liquid when there is one) and grouped by the painted model that
@@ -233,7 +324,14 @@ export const entityInstances = (world: Pick<World.World, "entities">) => {
       const offset = offsetOf(entity, contents);
       const jitter = jitterOf(entity.id, model.pose);
 
+      const end: Spot = {
+        x: entity.cell.x + offset.dx,
+        y: surface.value,
+        z: entity.cell.y + offset.dz,
+      };
+
       const instance: EntityInstance = {
+        ...end,
         cell: entity.cell,
         heading:
           model.pose === "fence"
@@ -242,9 +340,9 @@ export const entityInstances = (world: Pick<World.World, "entities">) => {
         id: entity.id,
         scale: jitter.scale * offset.scale,
         shade: SHADE_MIN + unitOf(entity.id, 3) * SHADE_RANGE,
-        x: entity.cell.x + offset.dx,
-        y: surface.value,
-        z: entity.cell.y + offset.dz,
+        stride: Option.map(Option.fromUndefinedOr(entity.walk), (walk) =>
+          strideOf(walk, cells, end)
+        ),
       };
 
       const group = groups.get(model.key) ?? { instances: [], model };

@@ -3,6 +3,7 @@ import * as Prefabs from "@agent-crossing/definitions/Prefabs";
 import * as Cell from "@agent-crossing/world/Cell";
 import * as Entity from "@agent-crossing/world/Entity";
 import * as Event from "@agent-crossing/world/Event";
+import * as Walk from "@agent-crossing/world/Walk";
 import * as World from "@agent-crossing/world/World";
 import type * as Rivet from "@alchemy.run/rivet";
 import * as Arr from "effect/Array";
@@ -11,7 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 const SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS entities (id TEXT PRIMARY KEY NOT NULL, prefab TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, components TEXT NOT NULL) WITHOUT ROWID",
+  "CREATE TABLE IF NOT EXISTS entities (id TEXT PRIMARY KEY NOT NULL, prefab TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, walk TEXT, components TEXT NOT NULL) WITHOUT ROWID",
   "CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS meta (id INTEGER PRIMARY KEY CHECK (id = 1), spawned INTEGER NOT NULL)",
 ] as const;
@@ -21,7 +22,7 @@ const EventRow = Schema.Struct({
   event: Schema.fromJsonString(Event.Event),
 });
 
-type SqlValue = string | number;
+type SqlValue = string | number | null;
 
 interface Statement {
   readonly sql: string;
@@ -43,8 +44,8 @@ const replacing = (columns: readonly string[]) =>
 
 const tables: Record<Table, TableLayout> = {
   entities: {
-    columns: ["id", "prefab", "x", "y", "components"],
-    merge: replacing(["prefab", "x", "y", "components"]),
+    columns: ["id", "prefab", "x", "y", "walk", "components"],
+    merge: replacing(["prefab", "x", "y", "walk", "components"]),
   },
   meta: {
     columns: ["id", "spawned"],
@@ -63,6 +64,7 @@ const EntityRow = Schema.Struct({
   prefab: Prefabs.Name,
   x: Cell.Coordinate,
   y: Cell.Coordinate,
+  walk: Schema.NullOr(Schema.fromJsonString(Walk.Walk)),
   components: Schema.fromJsonString(Components.Components),
 });
 
@@ -73,6 +75,7 @@ const rowOfEntity = (entity: typeof Entity.Entity.Type) =>
     components: entity.components,
     id: entity.id,
     prefab: entity.prefab,
+    walk: entity.walk ?? null,
     x: entity.cell.x,
     y: entity.cell.y,
   }) satisfies typeof EntityRow.Type;
@@ -84,7 +87,7 @@ const upserted = (entity: typeof Entity.Entity.Type) =>
       ({
         op: "upsert",
         table: "entities",
-        values: [row.id, row.prefab, row.x, row.y, row.components],
+        values: [row.id, row.prefab, row.x, row.y, row.walk, row.components],
       }) satisfies Write
   );
 
@@ -120,6 +123,7 @@ const writesOf = (event: typeof Event.Event.Type) =>
         )
       ),
     EntityMoved: ({ entity }) => upsertedAll([entity]),
+    EntityWalked: ({ entity }) => upsertedAll([entity]),
   });
 
 const placeholders = (count: number) =>
@@ -192,13 +196,16 @@ const MetaRow = Schema.Struct({
   spawned: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 
-const entityOfRow = (row: typeof EntityRow.Type) =>
-  ({
+const entityOfRow = (row: typeof EntityRow.Type) => {
+  const entity: typeof Entity.Entity.Type = {
     cell: { x: row.x, y: row.y },
     components: row.components,
     id: row.id,
     prefab: row.prefab,
-  }) satisfies typeof Entity.Entity.Type;
+  };
+
+  return row.walk === null ? entity : { ...entity, walk: row.walk };
+};
 
 const decodeEntityRows = Schema.decodeUnknownEffect(Schema.Array(EntityRow));
 const decodeMetaRows = Schema.decodeUnknownEffect(Schema.Array(MetaRow));
@@ -238,7 +245,8 @@ const run = <Row extends Record<string, unknown>>(
 /**
  * Creates the tables if they are missing, then reads back the world they hold
  * and the sequence number of the last stored event. `entities` holds the
- * current world, one row per entity, floors and liquids included; `events` is
+ * current world, one row per entity, floors and liquids included, with the
+ * walk an entity is on; `events` is
  * the history; `meta` holds the one row with the count of entities ever
  * spawned.
  */
@@ -252,7 +260,7 @@ export const load = (storage: Rivet.DurableObjectStorage) =>
       worldOfRows({
         entities: yield* run(
           storage,
-          "SELECT id, prefab, x, y, components FROM entities"
+          "SELECT id, prefab, x, y, walk, components FROM entities"
         ),
         meta: yield* run(storage, "SELECT spawned FROM meta WHERE id = 1"),
       })
@@ -304,22 +312,6 @@ export const store = (
   storage.transaction(
     Effect.forEach(events, (event) => storeOne(storage, event)),
     { timeout: COMMIT_TIMEOUT }
-  );
-
-/** The last `count` stored events after `seq`, oldest first. */
-export const latestAfter = (
-  storage: Rivet.DurableObjectStorage,
-  seq: typeof Event.Seq.Type,
-  count: number
-) =>
-  Effect.flatMap(
-    run(
-      storage,
-      "SELECT seq, event FROM (SELECT seq, event FROM events WHERE seq > ? ORDER BY seq DESC LIMIT ?) ORDER BY seq",
-      seq,
-      count
-    ),
-    decodeEventRows
   );
 
 /** The last `count` stored events, oldest first. */

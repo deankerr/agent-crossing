@@ -36,13 +36,17 @@ interface Drawn {
   readonly noun: string;
 }
 
-const drawnAt = (world: World.World, cell: typeof Cell.Cell.Type) =>
-  Option.map(World.floorAt(world, cell), (floor) =>
-    Option.match(shown(World.entitiesAt(world, cell)), {
+/** The label a cell is drawn with, from the entities in it: none when none of them is a floor. */
+export const drawnOf = (entities: readonly (typeof Entity.Entity.Type)[]) =>
+  Option.map(Arr.findFirst(entities, Entity.isFloor), (floor) =>
+    Option.match(shown(entities), {
       onNone: () => labelOf(floor),
       onSome: labelOf,
     })
   );
+
+const drawnAt = (world: World.World, cell: typeof Cell.Cell.Type) =>
+  drawnOf(World.entitiesAt(world, cell));
 
 const levelAt = (world: World.World, cell: typeof Cell.Cell.Type) =>
   Option.match(World.floorAt(world, cell), {
@@ -75,12 +79,12 @@ const columnHeaders = (rect: typeof Region.Rect.Type, margin: string) => {
   const xs = Arr.range(rect.from.x, rect.to.x);
   const labels = Arr.makeBy(xs.length, () => BLANK);
 
+  placeLabel(labels, 0, `${rect.from.x}`);
   Arr.forEach(xs, (x, column) => {
     if (x % 10 === 0) {
       placeLabel(labels, column, `${x}`);
     }
   });
-  placeLabel(labels, 0, `${rect.from.x}`);
 
   return [
     Str.trimEnd(`${margin}${Arr.join(labels, "")}`),
@@ -91,7 +95,11 @@ const columnHeaders = (rect: typeof Region.Rect.Type, margin: string) => {
   ];
 };
 
-const grid = (
+/**
+ * The rectangle drawn one character per cell: two header rows naming the
+ * columns, then each row led by its y.
+ */
+export const grid = (
   rect: typeof Region.Rect.Type,
   characterAt: (cell: typeof Cell.Cell.Type) => string
 ) => {
@@ -115,11 +123,15 @@ const grid = (
   return [...columnHeaders(rect, margin), ...rows];
 };
 
-const terrainGlyphs: readonly string[] = Arr.flatMap(Prefabs.all, (prefab) => {
-  const { label, layer } = prefab.components;
+/** The glyphs of the floors and liquids, in the order of the prefabs. */
+export const terrainGlyphs: readonly string[] = Arr.flatMap(
+  Prefabs.all,
+  (prefab) => {
+    const { label, layer } = prefab.components;
 
-  return layer === "floor" || layer === "liquid" ? [label.glyph] : [];
-});
+    return layer === "floor" || layer === "liquid" ? [label.glyph] : [];
+  }
+);
 
 const legendOf = (drawn: readonly Drawn[]) => {
   const nouns = new Map<string, string>();
@@ -174,7 +186,7 @@ const rendered = (world: World.World, rect: typeof Region.Rect.Type) => {
 };
 
 const AXES =
-  "x grows east (right) and y grows south (down). The first header row labels x every 10 columns, the second gives the last digit of each column's x, and each row starts with its y. One character per cell; blank cells are outside the world.";
+  "x grows east (right) and y grows south (down). The first header row labels the first column's x and every multiple of 10 that fits, each label starting above its column; the second gives the last digit of each column's x, without its sign; each row starts with its y. One character per cell; blank cells are outside the world.";
 
 /**
  * The map of a rectangle: how to read it, the glyph map, the level map of the

@@ -6,6 +6,7 @@ import * as Palette from "./Palette.ts";
 
 const TEXT_MAX_LENGTH = 280;
 const NOUN_MAX_LENGTH = 40;
+const NAME_MAX_LENGTH = 40;
 
 const trimmedText = (maximum: number) =>
   Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(maximum));
@@ -13,6 +14,9 @@ const trimmedText = (maximum: number) =>
 const Text = trimmedText(TEXT_MAX_LENGTH);
 
 const Noun = trimmedText(NOUN_MAX_LENGTH);
+
+/** What one entity is called, to tell it from others of its sort: "Luna". */
+export const Name = trimmedText(NAME_MAX_LENGTH);
 
 const Glyph = Schema.String.check(Schema.isPattern(/^[!-~]$/u));
 
@@ -48,6 +52,9 @@ export const Components = Schema.Struct({
   habitat: Schema.optionalKey(Schema.NonEmptyArray(Place)),
   /** It is in the way: nothing can move into its cell. */
   obstacle: Schema.optionalKey(Marker),
+  /** An agent controls it. */
+  character: Schema.optionalKey(Marker),
+  name: Schema.optionalKey(Name),
   model: Schema.optionalKey(Model.Model),
   colors: Schema.optionalKey(Colors),
   text: Schema.optionalKey(Text),

@@ -1,4 +1,3 @@
-import * as McpEvents from "@agent-crossing/mcp-events/McpEvents";
 import * as McpProtocol from "effect/ai/McpProtocol";
 import * as EffectMcpServer from "effect/ai/McpServer";
 import * as Effect from "effect/Effect";
@@ -33,7 +32,6 @@ export const handler = Effect.orDie(
     tools.pipe(
       Layer.provide(
         EffectMcpServer.layerHttpRequestScoped({
-          extensions: { [McpEvents.EXTENSION]: {} },
           instructions: INSTRUCTIONS,
           name: "agent-crossing",
           path: "/mcp",

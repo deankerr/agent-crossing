@@ -33,8 +33,16 @@ const waterDwellers = namesWhere(
 export const refusalText = (refusal: typeof Refusal.Refusal.Type) =>
   Match.value(refusal).pipe(
     Match.tagsExhaustive({
+      AlreadyThere: ({ cell, entity }) =>
+        `${entity} is already at cell ${Cell.format(cell)}, so there is nowhere to walk. Choose another cell.`,
       LayerTaken: ({ cell, layer, occupant }) =>
         `The ${layer} layer of cell ${Cell.format(cell)} is taken by ${occupant.id}, ${article(Entity.components(occupant).label.noun)} (${occupant.prefab}). Each cell holds at most one entity per layer (floor, liquid, cover or object). Choose another cell, or move or remove ${occupant.id} first; to change a floor, use fill_region. Entities with no layer (${listed(unlayered)}) may share any cell.`,
+      NoHabitat: ({ entity }) =>
+        `${entity} has no habitat, so there is no place it may walk. Give it one first with change_entity, such as {"habitat":["land"]}, or put it in a cell at once with move_entity.`,
+      NoPath: ({ entity, from, to }) =>
+        `No path leads from cell ${Cell.format(from)}, where ${entity} is, to cell ${Cell.format(to)}: obstacles or places outside its habitat cut off every way. Choose a cell it can reach.`,
+      Obstructed: ({ cell, obstacle }) =>
+        `Cell ${Cell.format(cell)} holds ${obstacle.id}, ${article(Entity.components(obstacle).label.noun)} (${obstacle.prefab}), which is an obstacle: no character may go into its cell. Choose a cell beside it.`,
       NoFloor: ({ cell }) =>
         `Cell ${Cell.format(cell)} has no floor, so it is outside the world. Choose a cell inside the world (view_summary gives its extent), or lay a floor there first with fill_region.`,
       UnknownEntity: ({ entity }) =>

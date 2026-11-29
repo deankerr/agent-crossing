@@ -1,12 +1,12 @@
 # Agent Crossing world
 
-The words for what the world is made of, how it changes and how it is shown. They do not yet cover how agents act.
+The words for what the world is made of, how it changes and how it is shown. Of how agents act, they cover only walking.
 
 ## Language
 
 ### The world
 
-**World**: Everything that exists: every entity, wherever it is. There is one. _Avoid_: Instance, simulation, map
+**World**: Everything that exists: every entity, wherever it is. There is one. _Avoid_: Instance, map
 
 ### Where things are
 
@@ -32,7 +32,7 @@ The words for what the world is made of, how it changes and how it is shown. The
 
 **Entity**: One thing in the world: a prefab, at a cell, with whatever differs from its prefab. _Avoid_: Thing, object, tile, instance
 
-**Character**: An entity that an agent controls. _Avoid_: Avatar, villager, player, role
+**Character**: An entity that an agent controls, marked by the character component. _Avoid_: Avatar, villager, player, role
 
 **Component**: One property an entity can have, from a closed set. An entity has the components of its prefab, and may override or add any of them. _Avoid_: Trait, property, attribute
 
@@ -48,7 +48,9 @@ The words for what the world is made of, how it changes and how it is shown. The
 
 **Category**: A grouping of prefabs for organization, such as nature or made. No rule reads it. _Avoid_: Class, group, family
 
-**Label**: A component: what an agent calls the entity and the glyph it is drawn with on the map. _Avoid_: Noun, name, description
+**Label**: A component: what an agent calls the entity and the glyph it is drawn with on the map. _Avoid_: Noun, description
+
+**Name**: A component: what one entity is called, to tell it from others of its sort. A character may be named Luna, and a rock Fred. _Avoid_: Nickname, title
 
 **Model**: A component: the named parts the entity is drawn from. _Avoid_: Appearance, mesh, sprite
 
@@ -79,6 +81,16 @@ The words for what the world is made of, how it changes and how it is shown. The
 **View**: The world as shown to one kind of reader, such as the spectator view in 3D or the map in text. _Avoid_: Render, readout, display
 
 **Map**: The view that draws each cell as one glyph. _Avoid_: Grid, text map, chart
+
+### The simulation
+
+**Simulation**: What the world does and allows beyond holding entities: what a character can do, and what follows. _Avoid_: Game, gameplay, mechanics
+
+**Walk**: A path an entity is moving along, with when it began and how long a step takes. Where the entity is now is derived from the clock; its cell is where the walk ends. _Avoid_: Movement, route, journey
+
+**Path**: The cells of a walk, in order, each beside the one before. _Avoid_: Route, trail
+
+**Step**: One move along a path, from a cell to one of the four beside it. _Avoid_: Move, tick
 
 ### Outside the world
 

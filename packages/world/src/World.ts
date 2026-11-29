@@ -4,6 +4,7 @@ import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
+import * as Result from "effect/Result";
 
 import * as Cell from "./Cell.ts";
 import * as Entity from "./Entity.ts";
@@ -21,7 +22,7 @@ type Present = typeof Entity.Entity.Type;
 /**
  * The world in memory: its entities and how many were ever spawned.
  * `entitiesByCell` is derived from `entities` and is only ever maintained by
- * {@link apply}.
+ * {@link apply}, and by {@link at} for the world it derives.
  */
 export interface World {
   readonly entities: HashMap.HashMap<Id, Present>;
@@ -100,10 +101,33 @@ export const apply = (world: World, event: typeof Event.Event.Type) => {
     EntitiesRemoved: ({ entities }) =>
       Arr.reduce(entities, world, (sofar, removed) => drop(sofar, removed.id)),
     EntityMoved: ({ entity: moved }) => put(world, moved),
+    EntityWalked: ({ entity: walking }) => put(world, walking),
   });
 
   return next;
 };
+
+/**
+ * The world as it is at `now`, for reading: every entity on a walk at the
+ * cell it has reached by then, in its `cell` and in the index, with its
+ * `walk` still saying where it is going. Derived on demand and never
+ * applied to or stored: the world as stored keeps a walking entity at its
+ * destination.
+ */
+export const at = (world: World, now: typeof Event.Timestamp.Type) =>
+  putAll(
+    world,
+    Arr.filterMap(
+      Arr.fromIterable(HashMap.values(world.entities)),
+      (present) => {
+        const here = Entity.cellAt(present, now);
+
+        return Cell.same(here, present.cell)
+          ? Result.failVoid
+          : Result.succeed({ ...present, cell: here });
+      }
+    )
+  );
 
 export const applyAll = (
   world: World,

@@ -1,13 +1,16 @@
 import * as Prefabs from "@agent-crossing/definitions/Prefabs";
 import * as Cell from "@agent-crossing/world/Cell";
+import * as Entity from "@agent-crossing/world/Entity";
+import type * as Event from "@agent-crossing/world/Event";
 import * as Region from "@agent-crossing/world/Region";
-import type * as World from "@agent-crossing/world/World";
+import * as World from "@agent-crossing/world/World";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import * as CellView from "./CellView.ts";
 import * as EntityListView from "./internal/entity-list-view.ts";
 import * as HistoryView from "./internal/history-view.ts";
+import * as LookView from "./internal/look-view.ts";
 import * as MapView from "./internal/map-view.ts";
 import * as PrefabListView from "./internal/prefab-list-view.ts";
 import * as SummaryView from "./SummaryView.ts";
@@ -72,6 +75,15 @@ export const ViewHistory = Schema.TaggedStruct("ViewHistory", {
   description: `The latest edits to the world, one line each with its sequence number and time. Default ${HistoryView.DEFAULT_LIMIT}, at most ${HistoryView.MAX_LIMIT}.`,
 });
 
+export const Look = Schema.TaggedStruct("Look", {
+  character: Entity.Id.annotate({
+    description: "The id of the character looking, like e42.",
+  }),
+}).annotate({
+  description:
+    "What a character sees around it now: where it is, and whether it is walking, and a map of the cells up to 3 away in each direction, with the character drawn as @, every entity where it is at this moment, and other characters listed by name and id.",
+});
+
 /** What may be asked to see of the world. */
 export const View = Schema.Union([
   ViewSummary,
@@ -80,6 +92,7 @@ export const View = Schema.Union([
   ViewEntities,
   ViewPrefabs,
   ViewHistory,
+  Look,
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 const EMPTY_MAP =
@@ -100,15 +113,20 @@ export const eventsNeeded = (view: typeof View.Type) =>
 /**
  * The view in words, from the world, the latest events (as many as
  * {@link eventsNeeded} asks for, oldest first) and how many events the
- * history has in all.
+ * history has in all, at `now`. Every view reads the world as it is at
+ * `now`, with each walking entity where it has got to.
  */
 export const text = (
   view: typeof View.Type,
-  world: World.World,
+  stored: World.World,
   latest: readonly (typeof HistoryView.Entry.Type)[],
-  eventCount: number
-) =>
-  View.match(view, {
+  eventCount: number,
+  now: typeof Event.Timestamp.Type
+) => {
+  const world = World.at(stored, now);
+
+  return View.match(view, {
+    Look: ({ character }) => LookView.text(world, character, now),
     ViewCell: ({ cell }) => CellView.text(world, cell),
     ViewEntities: ({ limit, prefab, region }) =>
       EntityListView.text(
@@ -127,3 +145,4 @@ export const text = (
     ViewSummary: () =>
       `${SummaryView.text(world)}\nHistory: ${eventCount} events.`,
   });
+};

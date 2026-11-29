@@ -5,6 +5,8 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import * as Cell from "./Cell.ts";
+import type { Timestamp } from "./internal/timestamp.ts";
+import * as Walk from "./Walk.ts";
 
 export const Id = Schema.String.check(
   Schema.isPattern(/^e[1-9]\d{0,8}$/u)
@@ -14,16 +16,37 @@ export const idFor = (serial: number) => Id.make(`e${serial}`);
 
 export const serial = (id: typeof Id.Type) => Number(Str.slice(1)(id));
 
+type Time = typeof Timestamp.Type;
+
 /**
  * One thing in the world: a prefab, at a cell, with whatever differs from
- * its prefab. Floors and liquids keep their level in `components`.
+ * its prefab. Floors and liquids keep their level in `components`. An entity
+ * on a walk is kept at the walk's destination; where it is at a given time
+ * is {@link cellAt}. The walk stays on the entity after it ends.
  */
 export const Entity = Schema.Struct({
   id: Id,
   prefab: Prefabs.Name,
   cell: Cell.Cell,
+  walk: Schema.optionalKey(Walk.Walk),
   components: Components.Components,
 });
+
+/** An entity that has a walk, at the walk's destination. */
+export const Walking = Schema.Struct({ ...Entity.fields, walk: Walk.Walk });
+
+type Present = typeof Entity.Type;
+
+/** Where the entity is at `now`: the cell of its walk reached by then, or its cell. */
+export const cellAt = (entity: Present, now: Time) =>
+  entity.walk === undefined
+    ? entity.cell
+    : (entity.walk.path[Walk.progress(entity.walk, now).reached] ??
+      entity.cell);
+
+/** Whether the entity is still on its walk at `now`. */
+export const isWalking = (entity: Present, now: Time) =>
+  entity.walk !== undefined && Walk.stepsLeft(entity.walk, now) > 0;
 
 type Described = Pick<typeof Entity.Type, "prefab" | "components">;
 

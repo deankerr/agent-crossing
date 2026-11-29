@@ -14,13 +14,16 @@ import type * as World from "./World.ts";
 export const SCATTER_MAX_PREFABS = 16;
 export const PLACE_MAX_ENTITIES = 4096;
 
+/** How long one step of a walk takes, in milliseconds. */
+export const STEP_MS = 500;
+
 const Prefab = Prefabs.Name.annotate({
   description: "The name of a prefab.",
 });
 
 const Own = Components.Components.annotate({
   description:
-    'Components that differ from the prefab\'s, for example {"text":"Welcome to the glade"} for a sign or {"colors":{"body":"blue"}} for a block. Keys: label ({noun, plural?, glyph}), layer ("floor", "liquid", "cover" or "object"), habitat (["land"], ["water"] or both), obstacle (true), model, colors ({part: shade}), text, level.',
+    'Components that differ from the prefab\'s, for example {"text":"Welcome to the glade"} for a sign or {"colors":{"body":"blue"}} for a block. Keys: label ({noun, plural?, glyph}), layer ("floor", "liquid", "cover" or "object"), habitat (["land"], ["water"] or both), obstacle (true), character (true), name, model, colors ({part: shade}), text, level.',
 });
 
 const Seed = Schema.Int.annotate({
@@ -80,7 +83,14 @@ export const MoveEntity = Schema.TaggedStruct("MoveEntity", {
   to: Cell.Cell,
 }).annotate({
   description:
-    "Moves an entity to another cell. Refused if the cell has no floor, is a place outside its habitat or has its layer taken.",
+    "Moves an entity to another cell at once, ending any walk. Refused if the cell has no floor, is a place outside its habitat or has its layer taken.",
+});
+
+export const WalkEntity = Schema.TaggedStruct("WalkEntity", {
+  entity: Id,
+  to: Cell.Cell,
+}).annotate({
+  description: `Sets an entity walking to a cell by the shortest path, one step of ${STEP_MS} ms to a cell north, south, east or west, through places its habitat allows and around obstacles. A walk begins from where the entity is now, even partway through another walk. Refused if the entity has no habitat, is already there, the cell has no floor, is outside its habitat, has its layer taken or holds an obstacle, or no path leads there.`,
 });
 
 export const ChangeEntity = Schema.TaggedStruct("ChangeEntity", {
@@ -136,6 +146,7 @@ export const Command = Schema.Union([
   FillRegion,
   ScatterEntities,
   MoveEntity,
+  WalkEntity,
   ChangeEntity,
   RemoveEntities,
   ClearRegion,
@@ -161,6 +172,8 @@ export const decide = (
       FillRegion: (filling) =>
         Result.succeed(Decide.fill(world, edit, filling)),
       MoveEntity: ({ entity, to }) => Decide.move(world, edit, entity, to),
+      WalkEntity: ({ entity, to }) =>
+        Decide.walk(world, edit, entity, to, STEP_MS),
       PlaceEntities: ({ entities }) => Decide.place(world, edit, entities),
       RemoveEntities: ({ entities }) => Decide.remove(world, entities),
       ScatterEntities: (scattering) =>

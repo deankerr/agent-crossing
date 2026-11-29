@@ -16,6 +16,10 @@ const componentText = (entity: typeof Entity.Entity.Type) => {
       ? []
       : [`habitat ${Arr.join(Entity.habitat(components), " and ")}`]),
     ...(components.obstacle === true ? ["obstacle"] : []),
+    ...(components.character === true ? ["character"] : []),
+    ...(components.name === undefined
+      ? []
+      : [`name ${quoted(components.name)}`]),
     ...(components.level === undefined ? [] : [`level ${components.level}`]),
     `label "${components.label.noun}" (${components.label.glyph})`,
     `model of ${Arr.join(

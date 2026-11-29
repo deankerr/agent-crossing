@@ -15,6 +15,7 @@ interface Tally {
   readonly placed: number;
   readonly changed: number;
   readonly moved: number;
+  readonly walked: number;
   readonly removed: number;
 }
 
@@ -29,6 +30,7 @@ const none: Tally = {
   moved: 0,
   placed: 0,
   removed: 0,
+  walked: 0,
 };
 
 type Present = typeof Entity.Entity.Type;
@@ -75,6 +77,7 @@ const tallied = (tally: Tally, event: typeof Event.Event.Type) =>
       };
     },
     EntityMoved: () => ({ ...tally, moved: tally.moved + 1 }),
+    EntityWalked: () => ({ ...tally, walked: tally.walked + 1 }),
   }) satisfies Tally;
 
 const part = (count: number, words: (count: number) => string) =>
@@ -100,6 +103,7 @@ export const totals = (events: readonly (typeof Event.Event.Type)[]) => {
     ...part(tally.removed, (n) => `removed ${entitiesWord(n)}`),
     ...part(tally.placed, (n) => `placed ${entitiesWord(n)}`),
     ...part(tally.moved, (n) => `moved ${entitiesWord(n)}`),
+    ...part(tally.walked, (n) => `set ${entitiesWord(n)} walking`),
     ...part(tally.changed, (n) => `changed ${entitiesWord(n)}`),
   ];
 

@@ -58,11 +58,11 @@ These are guidelines. An exception is fine when the commit says why.
 One world, kept in one place and reached over MCP. Each package's `package.json` `exports` lists its public modules.
 
 - `packages/definitions` The vocabulary that definitions are written in, and the prefabs written in it, as data
-- `packages/world` What exists and how it changes, as pure functions: cells, regions, entities, the world, commands, events and refusals
+- `packages/world` What exists and how it changes, as pure functions: cells, regions, entities, walks, the world, commands, events and refusals
 - `packages/views` The world in words, as pure functions from the world or its events to text: each view, and the reply to an accepted command
 - `packages/generator` A generator: the biomes, the landscape they make, and a script that sends it to the live world over MCP as ordinary commands
 - `packages/mcp-events` The MCP Events extension on its own, with nothing of the world in it: `events/list` and `events/stream` over any event types it is given, and a script that lists and follows them
-- `packages/server` Where the one live world is kept and served: the World Durable Object (`WorldObject`), the MCP tools built from the commands and views (`McpServer`), the world's one MCP event type (`EventHappened`), and the event stream (`EventStream`), routed by a Cloudflare Worker (`Api`)
+- `packages/server` Where the one live world is kept and served: the World Durable Object (`WorldObject`), the MCP tools built from the commands and views (`McpServer`), each character's own MCP server (`CharacterServer`) with its MCP event type (`Arrived`), and the event stream (`EventStream`), routed by a Cloudflare Worker (`Api`)
 - `packages/web` The web app, holding the 3D spectator view
 - `packages/pi` A Pi agent set up to live in the world, for a developing agent to run and talk to
 

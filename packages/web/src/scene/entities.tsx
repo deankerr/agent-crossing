@@ -9,7 +9,7 @@ import {
   Vector3,
 } from "three";
 
-import { entityInstances } from "./entity-instances.ts";
+import { entityInstances, lastArrival, placeAt } from "./entity-instances.ts";
 import type { EntityInstance, ModelGroup } from "./entity-instances.ts";
 import { Instances } from "./instanced.tsx";
 import type { Paint, Place } from "./instanced.tsx";
@@ -27,10 +27,12 @@ const position = new Vector3();
 const turn = new Quaternion();
 const size = new Vector3();
 
-const placeEntity: Place<EntityInstance> = (instance, matrix) => {
+const placeEntity: Place<EntityInstance> = (instance, matrix, now) => {
+  const { heading, x, y, z } = placeAt(instance, now);
+
   matrix.compose(
-    position.set(instance.x, instance.y, instance.z),
-    turn.setFromAxisAngle(UP, instance.heading),
+    position.set(x, y, z),
+    turn.setFromAxisAngle(UP, heading),
     size.setScalar(instance.scale)
   );
 };
@@ -46,6 +48,11 @@ const unshaded: Paint<EntityInstance> = (_instance, color) => {
 const ModelInstances = ({ group }: { readonly group: ModelGroup }) => {
   const geometry = modelGeometry(group.model);
 
+  const movingUntil = useMemo(
+    () => lastArrival(group.instances),
+    [group.instances]
+  );
+
   return (
     <>
       {Option.isSome(geometry.lit) ? (
@@ -54,6 +61,7 @@ const ModelInstances = ({ group }: { readonly group: ModelGroup }) => {
           geometry={geometry.lit.value}
           items={group.instances}
           material={lit}
+          movingUntil={movingUntil}
           paint={shadeEntity}
           place={placeEntity}
           receiveShadow
@@ -64,6 +72,7 @@ const ModelInstances = ({ group }: { readonly group: ModelGroup }) => {
           geometry={geometry.glowing.value}
           items={group.instances}
           material={glowing}
+          movingUntil={movingUntil}
           paint={unshaded}
           place={placeEntity}
         />
@@ -75,7 +84,8 @@ const ModelInstances = ({ group }: { readonly group: ModelGroup }) => {
 /**
  * Every entity but the floors and liquids, drawn with one instanced mesh per
  * painted model and material rather than one component per entity. Rebuilt
- * only when the entities change.
+ * only when the entities change; an entity on a walk is placed from the
+ * clock on every frame until it arrives.
  */
 export const Entities = ({ world }: { readonly world: World.World }) => {
   const { entities } = world;

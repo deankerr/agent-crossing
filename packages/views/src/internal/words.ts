@@ -11,6 +11,15 @@ export const labelOf = (entity: Described) => Entity.components(entity).label;
 
 export const nounOf = (entity: Described) => labelOf(entity).noun;
 
+/** How text refers to one entity: `Luna (e42)` when it has a name, `the character (e42)` when not. */
+export const called = (entity: typeof Entity.Entity.Type) => {
+  const { name } = Entity.components(entity);
+
+  return name === undefined
+    ? `the ${nounOf(entity)} (${entity.id})`
+    : `${name} (${entity.id})`;
+};
+
 export const pluralOf = (label: typeof Components.Label.Type) =>
   label.plural ?? `${label.noun}s`;
 

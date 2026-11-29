@@ -1,9 +1,10 @@
 {
   "mcpServers": {
     "world": {
-      "url": "http://localhost:1337/mcp",
+      "url": "${AGENT_CROSSING_CHARACTER_URL}",
       "protocolVersion": "2026-07-28",
-      "directTools": true
+      "directTools": true,
+      "toolPrefix": "none"
     }
   }
 }

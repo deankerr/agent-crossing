@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "pi": "PI_CODING_AGENT_DIR=$PWD/agent pi --approve --mcp-project-servers allow --no-context-files --no-builtin-tools --no-skills --provider openai --model gpt-6-luna --thinking low"
+    "pi": "scripts/pi.sh"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.6.1",

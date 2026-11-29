@@ -51,6 +51,11 @@ const cellLabel = (world: World.World, cell: typeof Cell.Cell.Type) => {
   );
 
   return {
+    names: Arr.getSomes(
+      Arr.map(entities, (entity) =>
+        Option.fromNullishOr(Entity.components(entity).name)
+      )
+    ),
     noun: Arr.join(
       [
         Option.match(World.floorAt(world, cell), {
@@ -82,7 +87,7 @@ const cellLabel = (world: World.World, cell: typeof Cell.Cell.Type) => {
   };
 };
 
-/** A highlight on one cell, with its coordinates and any writing on it. */
+/** A highlight on one cell, with its coordinates and any names and writing on it. */
 export const CellMarker = ({
   cell,
   tone,
@@ -112,6 +117,11 @@ export const CellMarker = ({
         zIndexRange={tone === "selected" ? [60, 50] : [40, 30]}
       >
         <div className="cell-label">
+          {Arr.map(label.names, (name, index) => (
+            <span className="cell-chip" key={`${index}:${name}`}>
+              {name}
+            </span>
+          ))}
           {Arr.map(label.writing, (text, index) => (
             <p className="sign-card" key={`${index}:${text}`}>
               {text}

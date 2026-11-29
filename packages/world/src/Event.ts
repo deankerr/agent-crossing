@@ -3,9 +3,9 @@ import * as Schema from "effect/Schema";
 
 import * as Cell from "./Cell.ts";
 import * as Entity from "./Entity.ts";
+import { Timestamp } from "./internal/timestamp.ts";
 
-/** Epoch milliseconds, always passed in, never read from a clock. */
-export const Timestamp = Schema.Int;
+export { Timestamp } from "./internal/timestamp.ts";
 
 /** The position of an event in the world's history. */
 export const Seq = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
@@ -24,8 +24,10 @@ export const Event = Schema.TaggedUnion({
   EntitiesPlaced: { ...edit, entities: upToLimit(Entity.Entity) },
   /** Each entity as it is afterwards, keeping its id and cell, with a new prefab or new own components. */
   EntitiesChanged: { ...edit, entities: upToLimit(Entity.Entity) },
-  /** The entity as it is afterwards, at its new cell, and the cell it left. */
+  /** The entity as it is afterwards, at its new cell, and the cell it was at when it moved. */
   EntityMoved: { ...edit, entity: Entity.Entity, from: Cell.Cell },
+  /** The entity as it is afterwards, kept at the end of its walk; the walk's path begins where it was. */
+  EntityWalked: { ...edit, entity: Entity.Walking },
   /** The entities as they were. */
   EntitiesRemoved: { ...edit, entities: upToLimit(Entity.Entity) },
 });
@@ -43,6 +45,7 @@ export const cells = (event: typeof Event.Type) => {
     EntitiesPlaced: cellsOf,
     EntitiesRemoved: cellsOf,
     EntityMoved: ({ entity, from }) => [entity.cell, from],
+    EntityWalked: ({ entity }) => entity.walk.path,
   });
 
   return touched;

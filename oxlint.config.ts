@@ -53,7 +53,7 @@ const noInternals = {
 export default defineConfig({
   env: core.env,
   extends: [core, vitest, landmines, antiSlop, strict, effectNativeAsErrors],
-  ignorePatterns: core.ignorePatterns,
+  ignorePatterns: [...core.ignorePatterns, ".agents/**", ".claude/**"],
   jsPlugins: [...landmines.jsPlugins],
   options: {
     reportUnusedDisableDirectives: "error",
@@ -124,9 +124,9 @@ export default defineConfig({
               noInternals,
               {
                 message:
-                  "The World object reads only the world and views packages; McpServer, EventStream, EventHappened and Api read it, never the other way.",
+                  "The World object reads only the world and views packages; McpServer, CharacterServer, Arrived, EventStream and Api read it, never the other way.",
                 regex:
-                  "(^|/)(McpServer|EventStream|EventHappened|Api)(\\.ts)?$|/internal/(mcp|event-stream|event-happened)/|^\\.\\./(mcp|event-stream|event-happened)/",
+                  "(^|/)(McpServer|CharacterServer|Arrived|EventStream|Api)(\\.ts)?$|/internal/(mcp|event-stream|arrived)/|^\\.\\./(mcp|event-stream|arrived)/",
               },
             ],
           },

@@ -35,9 +35,37 @@ export class UnknownEntity extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("UnknownEntity", { entity: Entity.Id }) {}
 
+/** The entity names no habitat, so it has nowhere it may walk. */
+export class NoHabitat extends Schema.TaggedError<
+  NoHabitat,
+  { readonly brand: unique symbol }
+>()("NoHabitat", { entity: Entity.Id }) {}
+
+/** The entity is already at the cell it was asked to walk to. */
+export class AlreadyThere extends Schema.TaggedError<
+  AlreadyThere,
+  { readonly brand: unique symbol }
+>()("AlreadyThere", { entity: Entity.Id, cell: Cell.Cell }) {}
+
+/** An obstacle is in the cell, so no character may go into it. */
+export class Obstructed extends Schema.TaggedError<
+  Obstructed,
+  { readonly brand: unique symbol }
+>()("Obstructed", { cell: Cell.Cell, obstacle: Entity.Entity }) {}
+
+/** No path leads from where the entity is to the cell, through places its habitat allows and past every obstacle. */
+export class NoPath extends Schema.TaggedError<
+  NoPath,
+  { readonly brand: unique symbol }
+>()("NoPath", { entity: Entity.Id, from: Cell.Cell, to: Cell.Cell }) {}
+
 export const Refusal = Schema.Union([
   NoFloor,
   UnsuitablePlace,
   LayerTaken,
   UnknownEntity,
+  NoHabitat,
+  AlreadyThere,
+  Obstructed,
+  NoPath,
 ]);

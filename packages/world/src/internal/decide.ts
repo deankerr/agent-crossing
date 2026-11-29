@@ -5,7 +5,7 @@ import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 
-import type * as Cell from "../Cell.ts";
+import * as Cell from "../Cell.ts";
 import type * as Command from "../Command.ts";
 import * as Entity from "../Entity.ts";
 import * as Event from "../Event.ts";
@@ -14,6 +14,7 @@ import * as Region from "../Region.ts";
 import * as World from "../World.ts";
 import { ensurePlaceable, misfitsIn } from "./placement.ts";
 import { seededRandom } from "./random.ts";
+import { shortestPath } from "./walking.ts";
 
 type Present = typeof Entity.Entity.Type;
 
@@ -241,6 +242,13 @@ export const scatter = (
   );
 };
 
+const obstacleAt = (world: World.World, cell: At, self: Id) =>
+  Arr.findFirst(
+    World.entitiesAt(world, cell),
+    (present) =>
+      present.id !== self && Entity.components(present).obstacle === true
+  );
+
 const existing = (world: World.World, id: Id) =>
   Option.match(World.entity(world, id), {
     onNone: () => Result.fail(new Refusal.UnknownEntity({ entity: id })),
@@ -249,7 +257,8 @@ const existing = (world: World.World, id: Id) =>
 
 export const move = (world: World.World, edit: Edit, id: Id, to: At) =>
   Result.gen(function* () {
-    const entity = yield* existing(world, id);
+    const found = yield* existing(world, id);
+    const { walk: _ended, ...entity } = found;
     yield* ensurePlaceable(
       world,
       to,
@@ -263,7 +272,75 @@ export const move = (world: World.World, edit: Edit, id: Id, to: At) =>
         Event.Event.cases.EntityMoved.make({
           ...edit,
           entity: { ...entity, cell: to },
-          from: entity.cell,
+          from: Entity.cellAt(found, edit.at),
+        }),
+      ]
+    );
+  });
+
+/**
+ * Sets an entity walking from where it is at `edit.at` to `to`, by the
+ * shortest path. The walk is checked only here, at its start.
+ */
+export const walk = (
+  world: World.World,
+  edit: Edit,
+  id: Id,
+  to: At,
+  stepMs: number
+) =>
+  Result.gen(function* () {
+    const entity = yield* existing(world, id);
+    const components = Entity.components(entity);
+    const self = Option.some(id);
+
+    if (components.habitat === undefined) {
+      return yield* Result.fail(new Refusal.NoHabitat({ entity: id }));
+    }
+
+    const from = Entity.cellAt(entity, edit.at);
+
+    if (Cell.same(from, to)) {
+      return yield* Result.fail(
+        new Refusal.AlreadyThere({ cell: to, entity: id })
+      );
+    }
+
+    yield* ensurePlaceable(world, to, components, self);
+
+    const obstacle = obstacleAt(world, to, id);
+
+    if (Option.isSome(obstacle)) {
+      return yield* Result.fail(
+        new Refusal.Obstructed({ cell: to, obstacle: obstacle.value })
+      );
+    }
+
+    const path = yield* Option.match(
+      shortestPath(
+        from,
+        to,
+        (cell) =>
+          Option.exists(World.placeAt(world, cell), (found) =>
+            Entity.habitat(components).includes(found)
+          ) && Option.isNone(obstacleAt(world, cell, id))
+      ),
+      {
+        onNone: () => Result.fail(new Refusal.NoPath({ entity: id, from, to })),
+        onSome: Result.succeed,
+      }
+    );
+
+    return outcome(
+      [],
+      [
+        Event.Event.cases.EntityWalked.make({
+          ...edit,
+          entity: {
+            ...entity,
+            cell: to,
+            walk: { path, startedAt: edit.at, stepMs },
+          },
         }),
       ]
     );
