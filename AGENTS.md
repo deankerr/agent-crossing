@@ -1,23 +1,23 @@
 # agent-crossing
 
-@VISION.md
+## Documents
 
-@PRINCIPLES.md
+- `VISION.md` Why the project exists, and what it should feel like
+- `PRINCIPLES.md` What we care about when we decide how to build
+- `GLOSSARY.md` The words to use, and the words to avoid
+- `ENGINE.md` How the engine works today, where no one module says it
+- `notes/` Design ideas and open questions that are not yet built, and reports of experiments. Record the project owner's ideas there as they come up; `notes/README.md` says how a page is written
 
-@GLOSSARY.md
+Keep them from repeating each other or the code. When a change makes a line in one of them untrue, fix the line in the same change.
 
-## Stack Reference
+## Stack reference
 
-### Repos
+Read the installed packages, which ship their TypeScript source at the version we run. A separate checkout drifts from it.
 
-- `~/repos/effect` Effect 4
-- `~/repos/alchemy` Alchemy 2
-- `~/repos/rivet` Rivet 3
-- `~/repos/rat-stack` Idiomatic Effect, Alchemy, software design patterns
-
-### Guides
-
-- `https://alchemy.run/rivet/` Alchemy & Rivet
+- **Effect 4**: `node_modules/effect`, with `AGENTS.md` and `ai-docs/` written for agents, and `src/`
+- **Alchemy 2**: `node_modules/alchemy/src`, and `node_modules/@alchemy.run/{cloudflare,rivet,docker}/src`. The Docker package is patched: see `patches/`
+- **Rivet 3**: `node_modules/.pnpm/node_modules/rivetkit/src`, and the `rivet-actors` skill
+- **Alchemy with Rivet**: `https://alchemy.run/rivet/`
 
 ## Checks
 
@@ -33,18 +33,25 @@ Keep testing light for now. This is an experimental project in its very early st
 
 ## Stored data
 
-Our data structures are in flux, and it is too early to preserve what is stored. The `persistent` stage is a demo of a production deployment, with no users and no data worth keeping. When a better schema or storage strategy turns up, the default is to take it and drop the existing data: weigh a migration only when the project owner asks for one. The project is experimental, and early decisions made without experience do not limit later ideas.
+The `persistent` stage is a demo of a production deployment, with no users and no data worth keeping. When a better schema or storage strategy turns up, the default is to take it and drop the existing data: weigh a migration only when the project owner asks for one.
 
 ## Run and deploy
 
 The one Alchemy stack is `alchemy.run.ts` at the root, and its commands run from the root.
 
 - **Develop**: `pnpm dev` runs everything on this machine, with Rivet on the local Docker swarm
-- **Deploy the persistent world**: `pnpm exec alchemy deploy --stage persistent`, to Rivet Cloud and Cloudflare; preview with `pnpm exec alchemy plan --stage persistent`
+- **Deploy the persistent world**: `pnpm deploy:persistent`, to Rivet Cloud and Cloudflare; preview with `pnpm plan:persistent`
+
+Each package's script also runs from the root:
+
+- **Call an MCP tool**: `pnpm mcp <tool> '<json>'`; `pnpm mcp tools` lists them, and `AGENT_CROSSING_CHARACTER=<id>` calls that character's endpoint
+- **List and follow MCP events**: `pnpm events list`, `pnpm events follow <name>`
+- **Generate a landscape in the live world**: `pnpm generate <seed> <width> <height>`
+- **Run the Pi agent as a character**: `AGENT_CROSSING_CHARACTER=<id> pnpm pi`; see `packages/pi/AGENTS.md`
 
 ### Without a server
 
-`pnpm --filter @agent-crossing/web dev` runs the web app alone on plain Vite, on a free port, with a world built in the page: a landscape from the generator (`?world=local`, with `&seed=`, `&width=` and `&height=`; the default without `VITE_WORLD_URL`), or every prefab on grass (`?world=gallery`). A local world is still and has no MCP endpoint, so no agent can act in it.
+`pnpm dev:web` runs the web app alone on plain Vite, on a free port, with a world built in the page: a landscape from the generator (`?world=local`, with `&seed=`, `&width=` and `&height=`; the default without `VITE_WORLD_URL`), or every prefab on grass (`?world=gallery`). A local world is still and has no MCP endpoint, so no agent can act in it.
 
 Read `notes/deploy-skew.md` before a deploy that changes the World object's methods or stored tables. After a node restart or such a deploy, the first call can hang for about 45 seconds while Rivet reschedules the object.
 
@@ -53,6 +60,8 @@ Read `notes/deploy-skew.md` before a deploy that changes the World object's meth
 - **Module**: one file named for the one noun it is about, in PascalCase (`World.ts`, `Command.ts`). Import it as a namespace, as Effect's modules are: `import * as Command from "@agent-crossing/world/Command"`. Names inside stay short and read with their noun at the call site (`World.apply`, `Region.cells`), and the module's main shape shares its name (`Cell.Cell`).
 - **Public modules**: each package names them one by one in its `package.json` `exports`. Everything else is internal to its package and lives under `internal/`. A new `exports` entry is a design decision, so say why in the commit.
 - **Names**: a name read without its module says what it is. A command or an event is a verb and a glossary noun (`PlaceEntities`, `EntityMoved`), and an MCP tool takes its command's name in snake case.
+- **Schemas**: export the schema and not a type beside it. A use site writes `typeof Cell.Cell.Type`.
+- **Spelling**: US English, in code, UI text and documents.
 - **Composition files** (the World object, the MCP tools, the Worker route) wire: decode the input, call one module, map the answer. Rules and wording live in the modules they call.
 
 These are guidelines. An exception is fine when the commit says why.
@@ -71,4 +80,12 @@ One world, kept in one place and reached over MCP. Each package's `package.json`
 - `packages/web` The web app, holding the 3D spectator view
 - `packages/pi` A Pi agent set up to live in the world, for a developing agent to run and talk to
 
-Imports point one way: `definitions` ← `prefabs` ← `world` ← `views` ← `server`. `web` reads `world`, `views`, `prefabs` and the generator's `Landscape`, and never `server`. `generator` reads `definitions`, `prefabs` and `world`, and reaches the live world only over MCP. `server` reads `mcp-events`, which reads none of our packages. The world package holds no wording, and no text in `views` names an MCP tool.
+Imports point one way: `definitions` ← `prefabs` ← `world` ← `views` ← `server`, and `web` never reads `server`. `oxlint.config.ts` holds the rule for each package and enforces it. The world package holds no wording, and no text in `views` names an MCP tool.
+
+### Careful and open
+
+- **Move deliberately** in the engine: `world`, and the World object in `server`. Talk a change of shape through with the project owner before making it.
+- **Open for parallel work**: `web`, `prefabs` and `generator`. A new prefab, a generator variation or UI work can go ahead on its own, in a worktree if useful.
+- `views` sits between: every agent reads its wording, so treat a change to what an agent is shown with care.
+
+This line is still being drawn.

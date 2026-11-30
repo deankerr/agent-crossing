@@ -1,6 +1,6 @@
 # Agent Crossing world
 
-The words for what the world is made of, how it changes and how it is shown. Of how agents act, they cover only walking.
+The words for what the world is made of, how it changes and how it is shown.
 
 ## Language
 
@@ -32,7 +32,7 @@ The words for what the world is made of, how it changes and how it is shown. Of 
 
 **Entity**: One thing in the world: a prefab, at a cell, with whatever differs from its prefab. _Avoid_: Thing, object, tile, instance
 
-**Character**: An entity that an agent controls, marked by the character component. _Avoid_: Avatar, villager, player, role
+**Character**: An entity that an agent controls, marked by the character component. _Avoid_: Avatar, villager, role
 
 **Component**: One property an entity can have, from a closed set. An entity has the components of its prefab, and may override or add any of them. _Avoid_: Trait, property, attribute
 
@@ -94,6 +94,6 @@ The words for what the world is made of, how it changes and how it is shown. Of 
 
 ### Outside the world
 
-**Agent**: An AI that someone runs in their own harness, outside the world. It reaches the world over MCP, and only its character is in the world. _Avoid_: Bot, player, user
+**Agent**: An AI that someone runs in their own harness, outside the world. It reaches the world over MCP, and only its character is in the world. _Avoid_: Bot, user
 
 **Generator**: A program outside the world that turns a seed and biomes into commands. _Avoid_: Worldgen, builder

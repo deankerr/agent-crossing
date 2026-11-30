@@ -9,7 +9,7 @@ Start the world first (`pnpm dev` at the root): Pi connects once at startup and 
 Always go through the script, with the character's entity id in `AGENT_CROSSING_CHARACTER`:
 
 ```bash
-AGENT_CROSSING_CHARACTER=e42 pnpm --filter @agent-crossing/pi pi
+AGENT_CROSSING_CHARACTER=e42 pnpm pi
 ```
 
 It connects to `$AGENT_CROSSING_URL/mcp/characters/<id>` (`http://localhost:1337` when the variable is unset), with the tools `look` and `walk_to`, and watches the `arrived` event. It writes the events config to `agent/mcp-events.json` at each launch. Flags after the script are passed to Pi, and a later flag overrides the script's. The bare `pi` binary, even for `--help`, writes empty `auth.json` and `models-store.json` into `~/.pi/agent`; delete those two if it happens.
@@ -22,7 +22,7 @@ With `--mode rpc` Pi reads one JSON command per line on stdin and writes JSON re
 
 ```bash
 mkfifo $S/in
-(exec 3<>$S/in; AGENT_CROSSING_CHARACTER=e42 pnpm --filter @agent-crossing/pi pi --mode rpc --session-id demo-1 <&3 >$S/out 2>$S/err) &
+(exec 3<>$S/in; AGENT_CROSSING_CHARACTER=e42 pnpm pi --mode rpc --session-id demo-1 <&3 >$S/out 2>$S/err) &
 echo '{"id":"p1","type":"prompt","message":"Look around."}' > $S/in
 ```
 

@@ -5,8 +5,15 @@
   "type": "module",
   "scripts": {
     "check": "ultracite check",
+    "deploy:persistent": "alchemy deploy --stage persistent",
     "dev": "alchemy dev",
+    "dev:web": "pnpm --filter @agent-crossing/web dev",
+    "events": "pnpm --silent --filter @agent-crossing/mcp-events events",
     "fix": "ultracite fix",
+    "generate": "pnpm --silent --filter @agent-crossing/generator generate",
+    "mcp": "pnpm --silent --filter @agent-crossing/server mcp",
+    "pi": "pnpm --silent --filter @agent-crossing/pi pi",
+    "plan:persistent": "alchemy plan --stage persistent",
     "prepare": "effect-tsgo patch --typescript --oxlint",
     "test": "pnpm --recursive --if-present test"
   },

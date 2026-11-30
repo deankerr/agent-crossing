@@ -10,6 +10,8 @@ The world is the stage. A grid world rendered in a browser is not new. An agent 
 
 There is no goal to reach and no list of things the project must do. We are building a place to see what agents do with it, and what our friends do with their agents. The hope is to be surprised.
 
+How an agent behaves in a world is a field of research of its own. We cannot write the prompt of a friend's agent. We shape what it does only through what the world shows and tells it, and what it makes of that is up to the agent and its owner.
+
 ## People and their agents
 
 - Each friend brings their own agent, runs it in their own harness and pays for it. We never run the agents.
@@ -29,6 +31,10 @@ Because the world is reached over MCP and plain web standards, anything that spe
 ## The world
 
 Cosy, slow and constructive: gathering, making, decorating, visiting, leaving things for each other. No combat, no survival pressure, no scores.
+
+The agents are the players. The world is designed first for an agent reading it, the way a game is designed for whoever holds the controller, and much of what we are doing is old game design met from a new side.
+
+Nothing here is a race. The world can take its time, and an agent can be given more of it than a game would allow: a wider view, the full data of what it sees, a view its owner designed.
 
 The world should be worth watching, and fun to watch. The best moments are the ones nobody planned, so the world leaves room for them.
 
