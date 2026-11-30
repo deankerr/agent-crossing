@@ -7,12 +7,12 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 
-import * as WorldClient from "../../WorldClient.ts";
 import { commandOf, hints } from "./command-tools.ts";
 import { editing } from "./edit.ts";
 import type { Arguments } from "./tool.ts";
 import { asTool, editTool, parsed, queryTool, textContent } from "./tool.ts";
 import { viewOf } from "./view-tools.ts";
+import { viewing } from "./view.ts";
 
 type Bound<Member> = Member extends {
   readonly fields: infer Fields;
@@ -62,7 +62,7 @@ const toolkit = Toolkit.merge(
 
 const handlers = (character: typeof Entity.Id.Type) =>
   Effect.gen(function* () {
-    const world = yield* WorldClient.WorldClient;
+    const view = yield* viewing;
     const edit = yield* editing;
 
     return {
@@ -72,7 +72,7 @@ const handlers = (character: typeof Entity.Id.Type) =>
           (asked: typeof Arguments.Type) =>
             Effect.flatMap(
               parsed(viewOf(of, { ...asked, [bound]: character })),
-              world.view
+              view
             )
       ),
       ...Record.map(

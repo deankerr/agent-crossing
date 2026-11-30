@@ -78,9 +78,11 @@ The words for what the world is made of, how it changes and how it is shown.
 
 ### How the world is shown
 
-**View**: The world as shown to one kind of reader, such as the spectator view in 3D or the map in text. _Avoid_: Render, readout, display
+**View**: The world, or a region of it, as shown to one kind of reader in one form, such as the spectator view in 3D or a map of a rectangle in text. _Avoid_: Render, readout, display
 
-**Map**: The view that draws each cell as one glyph. _Avoid_: Grid, text map, chart
+**Form**: How a view is given: a map, a list, a tally, the entities as data, or the spectator view's 3D. One part of the world can be shown in any of them. _Avoid_: Format, mode, rendering
+
+**Map**: The form that draws each cell as one glyph. _Avoid_: Grid, text map, chart
 
 ### The simulation
 

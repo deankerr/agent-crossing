@@ -36,10 +36,15 @@ export const queryTool = <
  * A tool that only reads the world and answers in data: its result is the
  * data as structured content, with a short text of it as the content.
  */
-export const dataTool = <const Name extends string, Success extends Schema.Top>(
+export const dataTool = <
+  const Name extends string,
+  Success extends Schema.Top,
+  Parameters extends Schema.Constraint = typeof Tool.EmptyParams,
+>(
   name: Name,
   options: {
     readonly description: string;
+    readonly parameters?: Parameters;
     readonly success: Success;
     readonly text: (data: Success["Type"]) => string;
   }
@@ -47,6 +52,7 @@ export const dataTool = <const Name extends string, Success extends Schema.Top>(
   Tool.make(name, {
     description: options.description,
     failure: Refused,
+    parameters: options.parameters,
     success: options.success,
     toModelOutput: (data) => [Prompt.textPart({ text: options.text(data) })],
   })

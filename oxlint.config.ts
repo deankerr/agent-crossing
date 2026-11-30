@@ -103,9 +103,9 @@ export default defineConfig({
               noInternals,
               {
                 message:
-                  "The World object reads only the world and views packages; McpServer, CharacterServer, Arrived, Happened and Api read it, never the other way.",
+                  "The World object reads only the world package and answers in data, never in words; McpServer, CharacterServer, Arrived, Happened and Api read it, never the other way.",
                 regex:
-                  "(^|/)(McpServer|CharacterServer|Arrived|Happened|Api)(\\.ts)?$|/internal/(mcp|api|arrived)/|^\\.\\./(mcp|api|arrived)/",
+                  "(^|/)(McpServer|CharacterServer|Arrived|Happened|Api)(\\.ts)?$|/internal/(mcp|api|arrived)/|^\\.\\./(mcp|api|arrived)/|^@agent-crossing/views(/|$)",
               },
             ],
           },

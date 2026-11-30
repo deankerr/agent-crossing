@@ -1,8 +1,7 @@
-import * as View from "@agent-crossing/views/View";
-import * as WorldView from "@agent-crossing/views/WorldView";
 import * as Command from "@agent-crossing/world/Command";
 import * as Entity from "@agent-crossing/world/Entity";
 import * as Event from "@agent-crossing/world/Event";
+import * as Region from "@agent-crossing/world/Region";
 import * as World from "@agent-crossing/world/World";
 import * as Rivet from "@alchemy.run/rivet";
 import * as Arr from "effect/Array";
@@ -19,7 +18,13 @@ import * as Stream from "effect/Stream";
 
 import * as Cluster from "./Cluster.ts";
 import * as Storage from "./internal/world-object/storage.ts";
-import { FollowItem, Verdict } from "./internal/world-object/wire.ts";
+import {
+  FollowItem,
+  Latest,
+  Seen,
+  Verdict,
+} from "./internal/world-object/wire.ts";
+import { within } from "./internal/world-object/within.ts";
 
 /** The one world every caller shares. */
 export const WORLD_NAME = "world-7";
@@ -28,12 +33,18 @@ export const WORLD_NAME = "world-7";
 export const HEARTBEAT_INTERVAL = Duration.seconds(15);
 
 const decodeCommand = Schema.decodeUnknownEffect(Command.Command);
-const decodeView = Schema.decodeUnknownEffect(View.View);
+
+const decodeRegion = Schema.decodeUnknownEffect(
+  Schema.OptionFromNullOr(Region.Region)
+);
+
+const decodeCount = Schema.decodeUnknownEffect(Schema.Int);
 const decodeId = Schema.decodeUnknownEffect(Entity.Id);
 
 const encodeVerdict = Schema.encodeEffect(Verdict);
 const encodeFollowItem = Schema.encodeEffect(FollowItem);
-const encodeWorldView = Schema.encodeEffect(WorldView.WorldView);
+const encodeSeen = Schema.encodeEffect(Seen);
+const encodeLatest = Schema.encodeEffect(Latest);
 
 const decodeAfter = Schema.decodeUnknownEffect(
   Schema.OptionFromNullOr(Event.Seq)
@@ -116,13 +127,37 @@ const instance = Effect.gen(function* () {
 
         return yield* encodeFound(found);
       }).pipe(Effect.orDie),
-    entities: () =>
+    entities: (region: typeof Region.Region.Encoded | null) =>
       Effect.gen(function* () {
+        const asked = yield* decodeRegion(region);
+
         const seen = yield* serialised(
-          Effect.all({ cursor: Ref.get(head), world: Ref.get(world) })
+          Effect.all({
+            at: Clock.currentTimeMillis,
+            cursor: Ref.get(head),
+            world: Ref.get(world),
+          })
         );
 
-        return yield* encodeWorldView(WorldView.of(seen.world, seen.cursor));
+        return yield* encodeSeen({
+          at: seen.at,
+          cursor: seen.cursor,
+          entities: within(seen.world, asked, seen.at),
+        });
+      }).pipe(Effect.orDie),
+    events: (count: number) =>
+      Effect.gen(function* () {
+        const asked = yield* decodeCount(count);
+
+        // WARNING: read the head with the events in one serialised step, or they disagree.
+        const read = yield* serialised(
+          Effect.all({
+            cursor: Ref.get(head),
+            events: Storage.latest(storage, asked),
+          })
+        );
+
+        return yield* encodeLatest(read);
       }).pipe(Effect.orDie),
     follow: (after: typeof Event.Seq.Encoded | null) =>
       Stream.unwrap(
@@ -162,18 +197,6 @@ const instance = Effect.gen(function* () {
           );
         }).pipe(Effect.orDie)
       ),
-    view: (view: typeof View.View.Encoded) =>
-      Effect.gen(function* () {
-        const asked = yield* decodeView(view);
-
-        return View.text(
-          asked,
-          yield* Ref.get(world),
-          yield* Storage.latest(storage, View.eventsNeeded(asked)),
-          yield* Ref.get(head),
-          yield* Clock.currentTimeMillis
-        );
-      }).pipe(Effect.orDie),
   };
 });
 

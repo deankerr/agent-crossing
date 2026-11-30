@@ -62,7 +62,7 @@ Read `notes/deploy-skew.md` before a deploy that changes the World object's meth
 - **Names**: a name read without its module says what it is. A command or an event is a verb and a glossary noun (`PlaceEntities`, `EntityMoved`), and an MCP tool takes its command's name in snake case.
 - **Schemas**: export the schema and not a type beside it. A use site writes `typeof Cell.Cell.Type`.
 - **Spelling**: US English, in code, UI text and documents.
-- **Composition files** (the World object, the MCP tools, the Worker route) wire: decode the input, call one module, map the answer. Rules and wording live in the modules they call.
+- **Composition files** (the World object, the MCP tools, the Worker route) wire: decode the input, call one module, map the answer. Rules and wording live in the modules they call. The World object answers in data, never in words: a view is read from it and worded in the Worker.
 
 These are guidelines. An exception is fine when the commit says why.
 
@@ -86,6 +86,6 @@ Imports point one way: `definitions` ← `prefabs` ← `world` ← `views` ← `
 
 - **Move deliberately** in the engine: `world`, and the World object in `server`. Talk a change of shape through with the project owner before making it.
 - **Open for parallel work**: `web`, `prefabs` and `generator`. A new prefab, a generator variation or UI work can go ahead on its own, in a worktree if useful.
-- `views` sits between: every agent reads its wording, so treat a change to what an agent is shown with care.
+- `views` sits between: every agent reads its wording, so treat a change to what an agent is shown with care. It runs in the Worker, outside the World object, so changing it never rebuilds the World object.
 
 This line is still being drawn.

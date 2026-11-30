@@ -1,8 +1,7 @@
-import * as View from "@agent-crossing/views/View";
-import * as WorldView from "@agent-crossing/views/WorldView";
 import * as Command from "@agent-crossing/world/Command";
 import * as Entity from "@agent-crossing/world/Entity";
 import * as Event from "@agent-crossing/world/Event";
+import * as Region from "@agent-crossing/world/Region";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -10,21 +9,29 @@ import type * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import { FollowItem, Verdict } from "./internal/world-object/wire.ts";
+import {
+  FollowItem,
+  Latest,
+  Seen,
+  Verdict,
+} from "./internal/world-object/wire.ts";
 import WorldObject, { WORLD_NAME } from "./WorldObject.ts";
 
 const decodeVerdict = Schema.decodeUnknownEffect(Verdict);
 const decodeFollowItem = Schema.decodeUnknownEffect(FollowItem);
-const decodeWorldView = Schema.decodeUnknownEffect(WorldView.WorldView);
+const decodeSeen = Schema.decodeUnknownEffect(Seen);
+const decodeLatest = Schema.decodeUnknownEffect(Latest);
 
 const decodeFound = Schema.decodeUnknownEffect(
   Schema.OptionFromNullOr(Entity.Entity)
 );
 
-const decodeText = Schema.decodeUnknownEffect(Schema.String);
-
 const encodeCommand = Schema.encodeEffect(Command.Command);
-const encodeView = Schema.encodeEffect(View.View);
+
+const encodeRegion = Schema.encodeEffect(
+  Schema.OptionFromNullOr(Region.Region)
+);
+
 const encodeId = Schema.encodeEffect(Entity.Id);
 const encodeAfter = Schema.encodeEffect(Schema.OptionFromNullOr(Event.Seq));
 
@@ -35,8 +42,6 @@ export class WorldClient extends Context.Service<
     readonly act: (
       command: typeof Command.Command.Type
     ) => Effect.Effect<typeof Verdict.Type>;
-    /** The view in words. */
-    readonly view: (view: typeof View.View.Type) => Effect.Effect<string>;
     /**
      * The world's events after the one with this sequence number, or from
      * now when none is given, opened afresh by each run.
@@ -44,8 +49,16 @@ export class WorldClient extends Context.Service<
     readonly follow: (
       after: Option.Option<typeof Event.Seq.Type>
     ) => Stream.Stream<typeof FollowItem.Type>;
-    /** The whole world as data. */
-    readonly entities: Effect.Effect<typeof WorldView.WorldView.Type>;
+    /**
+     * The entities in the region at this moment, or in the whole world when
+     * none is given, as they are stored, with the moment and the sequence
+     * number of the last event they include.
+     */
+    readonly entities: (
+      region: Option.Option<typeof Region.Region.Type>
+    ) => Effect.Effect<typeof Seen.Type>;
+    /** The latest `count` events, oldest first, and the sequence number of the last. */
+    readonly events: (count: number) => Effect.Effect<typeof Latest.Type>;
     /** The entity with this id, if there is one. */
     readonly entity: (
       id: typeof Entity.Id.Type
@@ -68,11 +81,19 @@ export class WorldClient extends Context.Service<
             Effect.flatMap(decodeVerdict)
           )
         ),
-      entities: decoded(
-        Effect.suspend(() => world.entities()).pipe(
-          Effect.flatMap(decodeWorldView)
-        )
-      ),
+      entities: (region) =>
+        decoded(
+          encodeRegion(region).pipe(
+            Effect.flatMap((encoded) => world.entities(encoded)),
+            Effect.flatMap(decodeSeen)
+          )
+        ),
+      events: (count) =>
+        decoded(
+          Effect.suspend(() => world.events(count)).pipe(
+            Effect.flatMap(decodeLatest)
+          )
+        ),
       follow: (after) =>
         Stream.unwrap(
           Effect.map(encodeAfter(after), (encoded) => world.follow(encoded))
@@ -86,13 +107,6 @@ export class WorldClient extends Context.Service<
           encodeId(id).pipe(
             Effect.flatMap((encoded) => world.entity(encoded)),
             Effect.flatMap(decodeFound)
-          )
-        ),
-      view: (view) =>
-        decoded(
-          encodeView(view).pipe(
-            Effect.flatMap((encoded) => world.view(encoded)),
-            Effect.flatMap(decodeText)
           )
         ),
     };

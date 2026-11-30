@@ -37,6 +37,11 @@
 - A reply is now two pieces, the events in words and a view of what they touched, joined by the tool
   - The tool asks the World object twice, and the text an agent reads came out the same
   - Which view follows a command is one function, so it can be tuned without touching the World object
+- The World object now answers only in data, and every view's text came out the same
+  - A view says where it looks, the tool reads the entities there, and the form words a world of those alone
+  - A view in words of the whole world carries every entity to the Api first: 42 KB for a world of 536
+  - A look reads the character, then what is around it, with a margin for a step taken in between
+- The web app shows a character's view from the world it holds, with no call to the server
 - Rivet's React library works against this
   - Its hooks call RivetKit actions and events, and the World object has neither behind Alchemy's Durable Object
   - The browser would reach Rivet itself with a token, past the Api, by a second API that no agent can use
@@ -46,11 +51,9 @@
 
 - The world has three operations, and every way in is a projection of them
   - Act: a command in, and its events or a refusal out
-  - View: a question in, and an answer out
+  - View: where to look and in what form, and an answer out
   - Follow: a cursor in, and the events after it out, as they happen
-- The World object answers in data, and `views` makes the words from data
-  - A view in data replaces `entity`, as the view of the whole world already answers in data
-  - A refusal is worded in `server`, since its advice names tools, and could move once `views` may name them
-- A view is a question, an answer and a form, as a command is a request, its events and a reply
-  - Views are pure over a world, so the web app can show any character's view from the world it holds
-  - The view of the whole world sits outside the union of views, until every view names its answer
+- A refusal is worded in `server`, since its advice names tools, and could move once `views` may name them
+- Every view could be asked for in the data form, where today only the view of the world can
+  - The view of the world would then join the union of views
+- The history and the prefabs are not places in the world, and stay outside where and form

@@ -8,6 +8,7 @@ import type * as Result from "effect/Result";
 import * as WorldClient from "../../WorldClient.ts";
 import { refusalText } from "./refusal.ts";
 import { parsed, refused } from "./tool.ts";
+import { viewing } from "./view.ts";
 
 /** The sentence that ends every edit tool's description. */
 export const AFTER_EDIT =
@@ -20,24 +21,25 @@ export const AFTER_EDIT =
  * words.
  */
 export const editing = Effect.map(
-  WorldClient.WorldClient,
-  (world) => (command: Result.Result<typeof Command.Command.Type, string>) =>
-    Effect.gen(function* () {
-      const verdict = yield* world.act(yield* parsed(command));
+  Effect.all({ view: viewing, world: WorldClient.WorldClient }),
+  ({ view, world }) =>
+    (command: Result.Result<typeof Command.Command.Type, string>) =>
+      Effect.gen(function* () {
+        const verdict = yield* world.act(yield* parsed(command));
 
-      if (verdict._tag === "Refused") {
-        return yield* refused(`Refused: ${refusalText(verdict.refusal)}`);
-      }
+        if (verdict._tag === "Refused") {
+          return yield* refused(`Refused: ${refusalText(verdict.refusal)}`);
+        }
 
-      const events = Arr.map(verdict.events, ({ event }) => event);
+        const events = Arr.map(verdict.events, ({ event }) => event);
 
-      const shown = yield* Effect.transposeOption(
-        Option.map(ReplyView.view(events), world.view)
-      );
+        const shown = yield* Effect.transposeOption(
+          Option.map(ReplyView.view(events), view)
+        );
 
-      return {
-        events: Arr.map(verdict.events, ({ seq }) => seq),
-        text: ReplyView.text(events, shown),
-      };
-    })
+        return {
+          events: Arr.map(verdict.events, ({ seq }) => seq),
+          text: ReplyView.text(events, shown),
+        };
+      })
 );

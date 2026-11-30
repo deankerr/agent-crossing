@@ -84,10 +84,16 @@ export const Look = Schema.TaggedStruct("Look", {
     "What a character sees around it now: where it is, and whether it is walking, and a map of the cells up to 3 away in each direction, with the character drawn as @, every entity where it is at this moment, and other characters listed by name and id.",
 });
 
-/** The whole world as data: not a member of {@link View}, which holds the views answered in words. */
-export const ViewWorld = Schema.TaggedStruct("ViewWorld", {}).annotate({
+/** The world as data: not a member of {@link View}, which holds the views answered in words. */
+export const ViewWorld = Schema.TaggedStruct("ViewWorld", {
+  region: Schema.optionalKey(
+    Region.Region.annotate({
+      description: "The region to look in; the whole world when left out.",
+    })
+  ),
+}).annotate({
   description:
-    "The whole world as data, for a program that keeps a copy of the world rather than for reading: every entity as it is stored, floors and liquids included, with the sequence number of the last event they include.",
+    "The world as data, for a program that keeps a copy of the world rather than for reading: every entity in a region at this moment, or in the whole world, as it is stored, floors and liquids included, with the sequence number of the last event they include. A walking entity counts where it has got to, and is given at the end of its walk with its walk.",
 });
 
 /** What may be asked to see of the world. */
@@ -100,6 +106,67 @@ export const View = Schema.Union([
   ViewHistory,
   Look,
 ]).pipe(Schema.toTaggedUnion("_tag"));
+
+/**
+ * Where a view looks: at every entity, at the entities in a region at the
+ * moment it is read, or at none.
+ */
+export const Where = Schema.TaggedUnion({
+  Everywhere: {},
+  Within: { region: Region.Region },
+  Nowhere: {},
+});
+
+/**
+ * The id of the entity a view is centered on, which must be read before the
+ * view knows {@link where} to look: a look's character.
+ */
+export const center = (view: typeof View.Type) =>
+  view._tag === "Look"
+    ? Option.some(view.character)
+    : Option.none<typeof Entity.Id.Type>();
+
+/**
+ * Where a view looks at `now`, given the entity it is centered on as read
+ * (see {@link center}): the world a view's {@link text} is given need hold
+ * only the entities there.
+ */
+export const where = (
+  view: typeof View.Type,
+  centered: Option.Option<typeof Entity.Entity.Type>,
+  now: typeof Event.Timestamp.Type
+) =>
+  View.match(view, {
+    Look: () =>
+      Option.match(centered, {
+        onNone: () => Where.cases.Nowhere.make({}),
+        onSome: (character) =>
+          Where.cases.Within.make({
+            // WARNING: the world is read a moment after `now`, so the margin covers a step the character takes meanwhile.
+            region: Region.padded(
+              LookView.sightOf(Entity.cellAt(character, now)),
+              STEP_MARGIN
+            ),
+          }),
+      }),
+    ViewCell: ({ cell }) =>
+      Where.cases.Within.make({
+        region: Region.Region.cases.Cells.make({ cells: [cell] }),
+      }),
+    ViewEntities: ({ region }) =>
+      region === undefined
+        ? Where.cases.Everywhere.make({})
+        : Where.cases.Within.make({ region }),
+    ViewHistory: () => Where.cases.Nowhere.make({}),
+    ViewMap: ({ rect }) =>
+      rect === undefined
+        ? Where.cases.Everywhere.make({})
+        : Where.cases.Within.make({ region: rect }),
+    ViewPrefabs: () => Where.cases.Nowhere.make({}),
+    ViewSummary: () => Where.cases.Everywhere.make({}),
+  });
+
+const STEP_MARGIN = 1;
 
 const EMPTY_MAP =
   "The world is empty: no cell has a floor, so there is no map.";

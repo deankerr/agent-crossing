@@ -2,7 +2,7 @@
 
 How the engine works today, for the ideas that run through the design without one module to point at. This describes the current design, not rules: any of it may change, and when it does, this page changes with it. What one module can say for itself is left to that module.
 
-The engine is the `world` package and the World object in `server`. Where the line falls around `views` is not settled.
+The engine is the `world` package and the World object in `server`. `views` stands outside it: the World object answers only in data, and the Worker words it.
 
 ## Change
 
@@ -16,7 +16,7 @@ The engine is the `world` package and the World object in `server`. Where the li
 
 **What takes time is derived from the clock.** A walk is stored once, when it begins: its path, when it began and how long a step takes. The entity's stored cell is already where the walk ends. Where the entity is now is worked out from the time, and nothing is written as it moves.
 
-**Readers ask for the world at a moment.** `World.at(world, now)` gives the world as it is at that time, with each walking entity on the cell it has reached. Every view reads through it, so no view does its own arithmetic on a walk.
+**Readers ask for the world at a moment.** `World.at(world, now)` gives the world as it is at that time, with each walking entity on the cell it has reached. The World object answers a read with the moment it read at, and every view reads through `World.at` at that moment, so no view does its own arithmetic on a walk.
 
 **A path is checked once.** `Walk.begin` finds a path through the world as it is when the walk begins. A walk under way is not stopped or turned by anything that changes later.
 
@@ -32,6 +32,6 @@ The engine is the `world` package and the World object in `server`. Where the li
 
 ## Reading the world
 
-**One world, read in different forms.** The spectator view follows a stream of events and draws them in 3D. An agent asks for a view and reads it as text. Both come from the same world and the same events, and `views` holds all the wording.
+**One world, read in different forms.** The spectator view follows a stream of events and draws them in 3D. An agent asks for a view and reads it as text. Both come from the same world and the same events, and `views` holds all the wording. A view says where it looks and in what form it answers: the Worker reads from the World object only the entities where the view looks, builds a world of them, and words it with `views`, so changing what an agent reads never rebuilds the World object.
 
 **Derived, not stored.** Land, water and level are worked out from the entities in a cell, as a walking entity's place is worked out from the clock.

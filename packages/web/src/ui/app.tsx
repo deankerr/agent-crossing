@@ -1,4 +1,5 @@
 import type * as Cell from "@agent-crossing/world/Cell";
+import type * as Entity from "@agent-crossing/world/Entity";
 import * as World from "@agent-crossing/world/World";
 import { Canvas } from "@react-three/fiber";
 import * as Option from "effect/Option";
@@ -50,6 +51,7 @@ const stageNotice = (state: StreamState) =>
 export const App = () => {
   const state = useStreamState();
   const [selected, setSelected] = useState(Option.none<At>());
+  const [picked, setPicked] = useState(Option.none<typeof Entity.Id.Type>());
   const [focus, setFocus] = useState(Option.none<FocusRequest>());
   const [overlay, setOverlay] = useState<HTMLElement | null>(null);
   const notice = stageNotice(state);
@@ -134,6 +136,8 @@ export const App = () => {
             setSelected(Option.none());
           }}
           onPick={pick}
+          onPickCharacter={setPicked}
+          picked={picked}
           selected={selected}
           state={state}
         />

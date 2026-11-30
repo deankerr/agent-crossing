@@ -55,6 +55,10 @@ const whereabouts = (world: World.World, character: Present, now: Time) =>
     ? `walking to ${Cell.format(Walk.destination(character.walk))} (${plural(Walk.stepsLeft(character.walk, now), "step", "steps")} left)`
     : terrainText(world, character.cell);
 
+/** The rectangle a character sees from `cell`: the cells up to three away in each direction. */
+export const sightOf = (cell: At) =>
+  Region.padded(Region.rect(cell, cell), REACH);
+
 const sight = (world: World.World, character: Present) => {
   const others = new Map<string, string>();
   const seen = new Map<string, string>();
@@ -87,10 +91,7 @@ const sight = (world: World.World, character: Present) => {
     });
   };
 
-  const rows = grid(
-    Region.padded(Region.rect(character.cell, character.cell), REACH),
-    glyphAt
-  );
+  const rows = grid(sightOf(character.cell), glyphAt);
 
   const legend = Arr.join(
     [

@@ -5,7 +5,6 @@
 ## The map
 
 - The map an agent reads looks like an ASCII roguelike
-  - The web app could draw it, from one character's perspective too
 
 ## JSON
 
@@ -47,8 +46,6 @@
 
 ## Suggestions
 
-- A view could be one question with three parts: a region, a level of detail and a form
-  - The spectator and the agent would ask the same question and differ only in form
 - Glyphs for layout and JSON for detail
   - JSON is poor at showing where entities are, and is heavier in tokens
 - Entity JSON has more going for it than the model's fluency
@@ -57,7 +54,6 @@
 - An LLM keeps every view it was ever shown, where a game client throws away the last frame
   - Old maps go stale in its context, and cost tokens on every later turn
   - That favors "what changed since you last looked" over a fresh full view
-- The ASCII view in the web app would also show us what an agent actually saw
 - View distance works as a default the agent can widen, not as a wall
   - If the default is everything, where a character is means nothing
 - Recent events in a view let a harness with no MCP Events support live in the world by looking

@@ -230,6 +230,32 @@ ol {
   white-space: pre-wrap;
 }
 
+.characters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.characters button {
+  background: none;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 2px 8px;
+}
+
+.characters button:hover {
+  background: var(--paper-deep);
+}
+
+.characters button[aria-pressed="true"] {
+  background: var(--paper-deep);
+  border-color: var(--ink-soft);
+}
+
 .history li button {
   align-items: baseline;
   background: none;
