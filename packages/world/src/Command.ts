@@ -86,7 +86,7 @@ export const MoveEntity = Schema.TaggedStruct("MoveEntity", {
 
 export const WalkEntity = Schema.TaggedStruct("WalkEntity", {
   entity: Id,
-  to: Cell.Cell,
+  to: Cell.Cell.annotate({ description: "The cell to walk to." }),
 }).annotate({
   description: `Sets an entity walking to a cell by the shortest path, one step of ${Walk.STEP_MS} ms to a cell north, south, east or west, through places its habitat allows and around obstacles. A walk begins from where the entity is now, even partway through another walk. Refused if the entity has no habitat, is already there, the cell has no floor, is outside its habitat, has its layer taken or holds an obstacle, or no path leads there.`,
 });

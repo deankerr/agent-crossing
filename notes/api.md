@@ -48,9 +48,6 @@
   - Act: a command in, and its events or a refusal out
   - View: a question in, and an answer out
   - Follow: a cursor in, and the events after it out, as they happen
-- Both servers offer the same three groups, and a character's are the world's with the character filled in
-  - `walk_to` is `WalkEntity` with its entity bound, and `look` is `Look` with its character bound
-  - A character's API is then a short list of what it may use, with no tool written twice
 - The World object answers in data, and `views` makes the words from data
   - A view in data replaces `entity`, as the view of the whole world already answers in data
   - A refusal is worded in `server`, since its advice names tools, and could move once `views` may name them

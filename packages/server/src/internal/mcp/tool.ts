@@ -115,10 +115,12 @@ interface Member {
 
 /**
  * The tool a member of a tagged union becomes: named for its tag in snake
- * case, taking its fields but its tag, and described by it.
+ * case, taking its fields but its tag, and described by it. A field named as
+ * `bound` is left out too, for the tool's handler to fill.
  */
-export const asTool = (member: Member) => {
-  const { _tag, ...fields } = member.fields;
+export const asTool = (member: Member, bound?: string) => {
+  const { _tag, ...all } = member.fields;
+  const fields = bound === undefined ? all : Record.remove(all, bound);
 
   return {
     description: SchemaAST.resolveDescription(member.ast) ?? "",

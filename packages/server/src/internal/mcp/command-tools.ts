@@ -12,7 +12,8 @@ type Member = (typeof Command.Command.members)[number];
 
 type Tag = (typeof Command.Command.Type)["_tag"];
 
-const hints = {
+/** Whether each command's tool may undo what is there, and whether a repeat changes nothing more. */
+export const hints = {
   ChangeEntity: { destructive: true, idempotent: true },
   ClearRegion: { destructive: true, idempotent: true },
   FillRegion: { destructive: true, idempotent: true },
@@ -26,7 +27,8 @@ const hints = {
   { readonly destructive: boolean; readonly idempotent: boolean }
 >;
 
-const commandOf = parsedAs(Command.Command, "The edit");
+/** Parses a command tool's arguments as its command. */
+export const commandOf = parsedAs(Command.Command, "The edit");
 
 const toolOf = (member: Member) => {
   const { description, name, parameters } = asTool(member);

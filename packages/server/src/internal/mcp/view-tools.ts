@@ -11,7 +11,8 @@ import { asTool, dataTool, parsed, parsedAs, queryTool } from "./tool.ts";
 
 type Member = (typeof View.View.members)[number];
 
-const viewOf = parsedAs(View.View, "The view");
+/** Parses a view tool's arguments as its view. */
+export const viewOf = parsedAs(View.View, "The view");
 
 const toolOf = (member: Member) => {
   const { description, name, parameters } = asTool(member);

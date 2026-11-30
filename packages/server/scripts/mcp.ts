@@ -20,7 +20,7 @@ const USAGE = `Calls the Agent Crossing MCP server and prints the tool's text.
 Usage:
   bun scripts/mcp.ts <tool> ['<json arguments>']   call a tool, for example
       bun scripts/mcp.ts view_map '{"rect":{"_tag":"Rect","from":{"x":0,"y":0},"to":{"x":20,"y":10}}}'
-      AGENT_CROSSING_CHARACTER=e42 bun scripts/mcp.ts walk_to '{"cell":{"x":8,"y":5}}'
+      AGENT_CROSSING_CHARACTER=e42 bun scripts/mcp.ts walk_to '{"to":{"x":8,"y":5}}'
   bun scripts/mcp.ts tools                         list the tools
   bun scripts/mcp.ts schema <tool>                 print a tool's JSON input schema
 

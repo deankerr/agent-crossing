@@ -14,7 +14,6 @@ import * as Str from "effect/String";
 import * as Arrived from "./Arrived.ts";
 import { characterInstructions } from "./internal/mcp/character-instructions.ts";
 import { CharacterTools } from "./internal/mcp/character-tools.ts";
-import { textContent } from "./internal/mcp/tool.ts";
 import * as WorldClient from "./WorldClient.ts";
 
 const PREFIX = "/mcp/characters/";
@@ -32,7 +31,7 @@ const notFound = HttpServerResponse.text("Not found", { status: 404 });
 const mcpFor = (character: typeof Entity.Id.Type) =>
   Effect.flatMap(CharacterTools.handlers(character), (handlers) =>
     EffectMcpServer.registerToolkit(CharacterTools.toolkit, {
-      content: { look: textContent },
+      content: CharacterTools.content,
     }).pipe(Effect.provide(CharacterTools.toolkit.toLayer(handlers)))
   ).pipe(
     Layer.effectDiscard,
