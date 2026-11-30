@@ -24,7 +24,9 @@ The engine is the `world` package and the World object in `server`. `views` stan
 
 **A character's entity id is its identity.** Each character has its own MCP endpoint, which carries the id, and whoever connects there acts as that character. This is not access control: anyone with the id can connect.
 
-**Two ways in.** The edit tools change the world directly and are how a scenario is set up. A character's endpoint offers only what that character can do. They are separate MCP servers over the same world.
+**Three operations.** Everything that reaches the world acts, views or follows: a command in, and its events or a refusal out; where to look and in what form, and an answer out; a cursor in, and the events after it out as they happen. Each MCP server is those three as tools and event types, and nothing reaches the world another way.
+
+**Two ways in.** The edit tools change the world directly and are how a scenario is set up. A character's endpoint offers only what that character can do: each of its tools is one of the world's own views or commands with one field filled in by the character. They are separate MCP servers over the same world.
 
 **An agent is woken for little.** Every MCP event costs a connected agent a model call, even to ignore it, so events of the world are not pushed as they happen. Today one thing is pushed: a character's own arrival at the end of a walk. It is a timer in the Worker, set from the walk, and not an event in the history. The world's own MCP server offers the whole history as the event type `happened`, for a program that keeps a copy of the world rather than for an agent.
 

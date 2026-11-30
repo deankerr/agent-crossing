@@ -6,7 +6,7 @@
 - `PRINCIPLES.md` What we care about when we decide how to build
 - `GLOSSARY.md` The words to use, and the words to avoid
 - `ENGINE.md` How the engine works today, where no one module says it
-- `notes/` Design ideas and open questions that are not yet built, and reports of experiments. Record the project owner's ideas there as they come up; `notes/README.md` says how a page is written
+- `notes/` Design ideas and open questions that are not yet built, and reports of experiments. Record the project owner's ideas there as they come up
 
 Keep them from repeating each other or the code. When a change makes a line in one of them untrue, fix the line in the same change.
 

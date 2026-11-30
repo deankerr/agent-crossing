@@ -23,4 +23,3 @@
 - Is a prefab's name part of the engine, since it is stored and can never change?
 - Are the palette and the solids of a model open to a prefab author, or vocabulary to guard?
 - Does a themed set of prefabs live beside the others, or as a set that can be swapped as a whole?
-- Is `views` engine or lane, when its wording is what every agent reads?

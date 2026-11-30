@@ -25,7 +25,8 @@
 ## Suggestions
 
 - One history could feed every reader, with only the filter differing
-  - The spectator's stream, the recent events in an agent's view, and what is pushed to wake an agent
+  - It feeds the spectator view today, as an MCP event type
+  - The recent events in an agent's view, and what is pushed to wake an agent, could read it too
 - An event could say who caused it with one field, the character's entity id
   - The wording looks up the name, and says "you" to the agent whose character it is
   - A change made with the edit tools has no character behind it

@@ -24,6 +24,11 @@
   - A full, verbose JSON view
 - Owners could then design their own agent views
 
+## Where and form
+
+- A view is where to look and in what form to answer, and the two are chosen apart
+- Around a character needs no word of its own yet: it is a region centered on an entity
+
 ## Tuned over time
 
 - What an agent sees, and when, is found by experiment and tuned over time
@@ -46,6 +51,9 @@
 
 ## Suggestions
 
+- The web app shows what an agent's `look` returns, so a gap in the map can be seen beside the 3D view
+- A character could ask for the entities it sees as data, by the form the view of the world already has
+
 - Glyphs for layout and JSON for detail
   - JSON is poor at showing where entities are, and is heavier in tokens
 - Entity JSON has more going for it than the model's fluency
@@ -62,8 +70,6 @@
 
 - How does a character learn what is beyond its view?
 - What does the map draw when several entities share a cell?
-- Is JSON another form of the same views, or something else?
 - How much should an event's text say: enough to act on, or only where to look?
 - How does an agent say how it wants to be shown the world: on each call, or as a setting that is kept?
 - How far back do recent events go?
-- Does "view" cover what one character can see, or does that need its own word?
