@@ -82,8 +82,8 @@ export default defineConfig({
               noInternals,
               {
                 message:
-                  "web reads world, views, prefabs and the generator's Landscape, and the stream's frames from @agent-crossing/views/StreamFrame; it never reads the server package.",
-                regex: "^@agent-crossing/(server|mcp-events|pi)(/|$)",
+                  "web reads world, views, prefabs, the generator's Landscape, and the mcp-events client to follow the world over MCP; it never reads the server or pi packages.",
+                regex: "^@agent-crossing/(server|pi)(/|$)",
               },
             ],
           },
@@ -103,9 +103,9 @@ export default defineConfig({
               noInternals,
               {
                 message:
-                  "The World object reads only the world and views packages; McpServer, CharacterServer, Arrived, EventStream and Api read it, never the other way.",
+                  "The World object reads only the world and views packages; McpServer, CharacterServer, Arrived, Happened and Api read it, never the other way.",
                 regex:
-                  "(^|/)(McpServer|CharacterServer|Arrived|EventStream|Api)(\\.ts)?$|/internal/(mcp|event-stream|arrived)/|^\\.\\./(mcp|event-stream|arrived)/",
+                  "(^|/)(McpServer|CharacterServer|Arrived|Happened|Api)(\\.ts)?$|/internal/(mcp|api|arrived)/|^\\.\\./(mcp|api|arrived)/",
               },
             ],
           },
@@ -169,7 +169,7 @@ export default defineConfig({
             patterns: [
               {
                 message:
-                  "The mcp-events package is the Events extension alone and reads none of our packages; server reads it, never the other way.",
+                  "The mcp-events package is the Events extension alone and reads none of our packages; server and web read it, never the other way.",
                 regex: "^@agent-crossing/",
               },
             ],

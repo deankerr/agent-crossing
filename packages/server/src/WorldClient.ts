@@ -1,6 +1,8 @@
 import * as View from "@agent-crossing/views/View";
+import * as WorldView from "@agent-crossing/views/WorldView";
 import * as Command from "@agent-crossing/world/Command";
 import * as Entity from "@agent-crossing/world/Entity";
+import * as Event from "@agent-crossing/world/Event";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -8,12 +10,12 @@ import type * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import { LiveItem, StreamItem, Verdict } from "./internal/world-object/wire.ts";
+import { FollowItem, Verdict } from "./internal/world-object/wire.ts";
 import WorldObject, { WORLD_NAME } from "./WorldObject.ts";
 
 const decodeVerdict = Schema.decodeUnknownEffect(Verdict);
-const decodeStreamItem = Schema.decodeUnknownEffect(StreamItem);
-const decodeLiveItem = Schema.decodeUnknownEffect(LiveItem);
+const decodeFollowItem = Schema.decodeUnknownEffect(FollowItem);
+const decodeWorldView = Schema.decodeUnknownEffect(WorldView.WorldView);
 
 const decodeFound = Schema.decodeUnknownEffect(
   Schema.OptionFromNullOr(Entity.Entity)
@@ -24,6 +26,7 @@ const decodeText = Schema.decodeUnknownEffect(Schema.String);
 const encodeCommand = Schema.encodeEffect(Command.Command);
 const encodeView = Schema.encodeEffect(View.View);
 const encodeId = Schema.encodeEffect(Entity.Id);
+const encodeAfter = Schema.encodeEffect(Schema.OptionFromNullOr(Event.Seq));
 
 /** The World object as typed calls: decoded values in and out, for the one world every caller shares. */
 export class WorldClient extends Context.Service<
@@ -34,10 +37,15 @@ export class WorldClient extends Context.Service<
     ) => Effect.Effect<typeof Verdict.Type>;
     /** The view in words. */
     readonly view: (view: typeof View.View.Type) => Effect.Effect<string>;
-    /** The world's stream, opened afresh by each run. */
-    readonly follow: Stream.Stream<typeof StreamItem.Type>;
-    /** The world's events from the moment it starts, opened afresh by each run. */
-    readonly live: Stream.Stream<typeof LiveItem.Type>;
+    /**
+     * The world's events after the one with this sequence number, or from
+     * now when none is given, opened afresh by each run.
+     */
+    readonly follow: (
+      after: Option.Option<typeof Event.Seq.Type>
+    ) => Stream.Stream<typeof FollowItem.Type>;
+    /** The whole world as data. */
+    readonly entities: Effect.Effect<typeof WorldView.WorldView.Type>;
     /** The entity with this id, if there is one. */
     readonly entity: (
       id: typeof Entity.Id.Type
@@ -60,12 +68,19 @@ export class WorldClient extends Context.Service<
             Effect.flatMap(decodeVerdict)
           )
         ),
-      follow: Stream.suspend(() =>
-        world.follow().pipe(
-          Stream.mapEffect((item) => Effect.orDie(decodeStreamItem(item))),
-          Stream.provideContext(runtime)
+      entities: decoded(
+        Effect.suspend(() => world.entities()).pipe(
+          Effect.flatMap(decodeWorldView)
         )
       ),
+      follow: (after) =>
+        Stream.unwrap(
+          Effect.map(encodeAfter(after), (encoded) => world.follow(encoded))
+        ).pipe(
+          Stream.mapEffect((item) => Effect.orDie(decodeFollowItem(item))),
+          Stream.provideContext(runtime),
+          Stream.orDie
+        ),
       entity: (id) =>
         decoded(
           encodeId(id).pipe(
@@ -73,12 +88,6 @@ export class WorldClient extends Context.Service<
             Effect.flatMap(decodeFound)
           )
         ),
-      live: Stream.suspend(() =>
-        world.live().pipe(
-          Stream.mapEffect((item) => Effect.orDie(decodeLiveItem(item))),
-          Stream.provideContext(runtime)
-        )
-      ),
       view: (view) =>
         decoded(
           encodeView(view).pipe(

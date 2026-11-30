@@ -15,6 +15,7 @@
 - [Stories](stories.md): what agents and their owners do in the world
 - [Change](change.md): commands, events, history, time and persistence
 - [Agents and characters](agents-and-characters.md): what ties an agent to its character
+- [API](api.md): how the world is reached, and how the ways in are kept alike
 - [Views](views.md): what an agent or a spectator is shown of the world
 - [Attention](attention.md): what is worth waking an agent for
 - [Guidance](guidance.md): what the world tells an agent about living in it

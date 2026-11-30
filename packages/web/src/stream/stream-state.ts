@@ -1,7 +1,5 @@
 import * as EventText from "@agent-crossing/views/EventText";
-import * as StreamFrame from "@agent-crossing/views/StreamFrame";
 import type * as Cell from "@agent-crossing/world/Cell";
-import type * as Entity from "@agent-crossing/world/Entity";
 import * as Event from "@agent-crossing/world/Event";
 import * as World from "@agent-crossing/world/World";
 import * as Arr from "effect/Array";
@@ -9,7 +7,11 @@ import * as Option from "effect/Option";
 
 const HISTORY_LIMIT = 120;
 
-/** How the world reaches the page; `local` is a still world built in it. */
+/**
+ * How the world reaches the page: `connecting` while a world is read,
+ * `reconnecting` once the connection is lost, and `local` for a still world
+ * built in the page.
+ */
 export type Connection = "connecting" | "live" | "local" | "reconnecting";
 
 /** One line of the history log. */
@@ -26,15 +28,13 @@ export interface HistoryEntry {
 interface Shown {
   readonly world: World.World;
   readonly cursor: number;
-  /** Counts the snapshots received, so keys stay unique across reconnects. */
+  /** Counts the worlds read, so keys stay unique when one is read again. */
   readonly generation: number;
 }
 
 export interface StreamState {
   readonly connection: Connection;
-  /** The entities arriving since the last `Reset`, until its `Ready`. */
-  readonly loading: Option.Option<readonly (typeof Entity.Entity.Type)[]>;
-  /** The last complete world; kept on screen while a new snapshot loads. */
+  /** The last world read, with what happened since; kept on screen while another is read. */
   readonly shown: Option.Option<Shown>;
   /** Newest first. */
   readonly history: readonly HistoryEntry[];
@@ -44,7 +44,6 @@ export const initialStreamState = (connection: Connection) => {
   const state: StreamState = {
     connection,
     history: [],
-    loading: Option.none(),
     shown: Option.none(),
   };
 
@@ -92,68 +91,49 @@ const nextGeneration = (shown: Option.Option<Shown>) =>
   });
 
 /**
- * Folds one frame of the world's stream into the state. A `Reset` starts a
- * fresh snapshot without hiding the world on screen; `Ready` swaps it in;
- * `Happened` applies to the shown world at once. Frames out of order are ignored.
+ * A whole world has been read, as of the event `cursor`. It replaces the
+ * world on screen, which stayed shown while this one was read.
  */
-export const receive = (
+export const arrived = (
   state: StreamState,
-  frame: typeof StreamFrame.StreamFrame.Type
-) => {
-  const next: StreamState = StreamFrame.StreamFrame.match(frame, {
-    Entities: ({ entities }) =>
-      Option.match(state.loading, {
-        onNone: () => state,
-        onSome: (loaded) => ({
-          ...state,
-          loading: Option.some([...loaded, ...entities]),
-        }),
-      }),
-    Happened: ({ event, seq }) =>
-      Option.isSome(state.loading)
-        ? state
-        : Option.match(state.shown, {
-            onNone: () => state,
-            onSome: (shown) => happened(state, shown, seq, event),
-          }),
-    Ready: ({ cursor }) =>
-      Option.match(state.loading, {
-        onNone: () => state,
-        onSome: (loaded) => ({
-          ...state,
-          loading: Option.none(),
-          shown: Option.some({
-            cursor,
-            generation: nextGeneration(state.shown),
-            world: World.make(loaded, 0),
-          }),
-        }),
-      }),
-    Reset: () => ({ ...state, loading: Option.some([]) }),
-  });
+  world: World.World,
+  cursor: number
+) =>
+  ({
+    ...state,
+    shown: Option.some({
+      cursor,
+      generation: nextGeneration(state.shown),
+      world,
+    }),
+  }) satisfies StreamState;
 
-  return next;
-};
+/**
+ * The event numbered `seq` happened. It applies to the shown world at once;
+ * an event the world already includes, or one before any world, is ignored.
+ */
+export const received = (
+  state: StreamState,
+  seq: number,
+  event: typeof Event.Event.Type
+) =>
+  Option.match(state.shown, {
+    onNone: () => state,
+    onSome: (shown) => happened(state, shown, seq, event),
+  });
 
 export type Status =
   | "connecting"
-  | "loading"
   | "reloading"
   | "live"
   | "local"
   | "reconnecting";
 
-/** What the badge says, derived from the connection and the snapshot. */
+/** What the badge says, derived from the connection and the world shown. */
 export const statusOf = (state: StreamState) => {
-  const loaded = Option.isSome(state.shown);
-
-  if (state.connection !== "live") {
-    return state.connection satisfies Status;
+  if (state.connection === "connecting" && Option.isSome(state.shown)) {
+    return "reloading" satisfies Status;
   }
 
-  if (Option.isSome(state.loading)) {
-    return (loaded ? "reloading" : "loading") satisfies Status;
-  }
-
-  return (loaded ? "live" : "loading") satisfies Status;
+  return state.connection satisfies Status;
 };

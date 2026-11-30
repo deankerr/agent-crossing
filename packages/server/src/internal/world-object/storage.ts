@@ -324,3 +324,19 @@ export const latest = (storage: Rivet.DurableObjectStorage, count: number) =>
     ),
     decodeEventRows
   );
+
+/** The stored events after `after`, up to and including `upTo`, oldest first. */
+export const between = (
+  storage: Rivet.DurableObjectStorage,
+  after: typeof Event.Seq.Type,
+  upTo: typeof Event.Seq.Type
+) =>
+  Effect.flatMap(
+    run(
+      storage,
+      "SELECT seq, event FROM events WHERE seq > ? AND seq <= ? ORDER BY seq",
+      after,
+      upTo
+    ),
+    decodeEventRows
+  );

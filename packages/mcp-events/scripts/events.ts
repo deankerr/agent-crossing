@@ -6,8 +6,6 @@ import * as Console from "effect/Console";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -15,14 +13,15 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
-import * as McpEvents from "../src/McpEvents.ts";
+import * as Subscription from "../src/Subscription.ts";
 
 const USAGE = `Calls the Events extension of the MCP server at AGENT_CROSSING_URL and prints what it sends.
 
 Usage:
   bun scripts/events.ts list                                   list the event types
   bun scripts/events.ts follow <name> ['<json arguments>'] [cursor]
-      open the event stream and print one line per message until interrupted, for example
+      open the event stream and print each item as one line of JSON,
+      until the server closes it or it is interrupted, for example
       AGENT_CROSSING_CHARACTER=e42 bun scripts/events.ts follow arrived
 
 Settings, from the environment or the .env at the root of the repository:
@@ -31,23 +30,17 @@ Settings, from the environment or the .env at the root of the repository:
 
 Exit status: 0 done, 2 the call itself failed.`;
 
-const PROTOCOL_VERSION = "2026-07-28";
-
-const DATA = "data: ";
-
 class Failed extends Data.TaggedError("Failed")<{ readonly message: string }> {}
 
 const failed = (message: string) => Effect.fail(new Failed({ message }));
 
-const JsonObject = Schema.Record(Schema.String, Schema.Unknown);
-
 const decodeArguments = Schema.decodeUnknownResult(
-  Schema.fromJsonString(JsonObject)
+  Schema.fromJsonString(Schema.JsonObject)
 );
 
 const argumentsOf = (json: string | undefined) =>
   json === undefined || Str.trim(json) === ""
-    ? Effect.succeed({})
+    ? Effect.succeed<Schema.JsonObject>({})
     : Result.match(decodeArguments(json), {
         onFailure: () =>
           failed(
@@ -83,50 +76,20 @@ const endpoint = Effect.gen(function* () {
   )
 );
 
-const Params = Schema.Struct({
-  name: Schema.optionalKey(Schema.String),
-  arguments: Schema.optionalKey(JsonObject),
-  cursor: Schema.optionalKey(Schema.NullOr(Schema.String)),
-});
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-const META = {
-  "io.modelcontextprotocol/clientCapabilities": {
-    extensions: { [McpEvents.EXTENSION]: {} },
-  },
-  "io.modelcontextprotocol/clientInfo": {
-    name: "agent-crossing-events-cli",
-    version: "0.1.0",
-  },
-  "io.modelcontextprotocol/protocolVersion": PROTOCOL_VERSION,
-};
+const unprintable = (issue: Schema.SchemaError) =>
+  new Failed({ message: `The answer is not printable: ${issue.message}` });
 
-const post = (url: string, method: string, params: typeof Params.Type) => {
-  const request = HttpClientRequest.post(url).pipe(
-    HttpClientRequest.setHeaders({
-      accept: "application/json, text/event-stream",
-      "mcp-method": method,
-      "mcp-protocol-version": PROTOCOL_VERSION,
-    }),
-    HttpClientRequest.bodyJsonUnsafe({
-      id: 1,
-      jsonrpc: "2.0",
-      method,
-      params: { ...params, _meta: META },
-    })
-  );
-
-  return params.name === undefined
-    ? request
-    : HttpClientRequest.setHeader(request, "mcp-name", params.name);
-};
+const CLIENT = { name: "agent-crossing-events-cli", version: "0.1.0" };
 
 const run = (url: string, command: string, rest: readonly string[]) =>
   Effect.gen(function* () {
-    const client = yield* HttpClient.HttpClient;
-
     if (command === "list") {
-      const response = yield* client.execute(post(url, "events/list", {}));
-      yield* Console.log(yield* response.text);
+      const listed = yield* Subscription.list({ client: CLIENT, url });
+      yield* Console.log(
+        yield* Effect.mapError(encodeJson(listed), unprintable)
+      );
 
       return 0;
     }
@@ -145,32 +108,23 @@ const run = (url: string, command: string, rest: readonly string[]) =>
       );
     }
 
-    const response = yield* client.execute(
-      post(url, "events/stream", {
-        arguments: yield* argumentsOf(json),
-        cursor: cursor ?? null,
-        name,
-      })
-    );
-
-    yield* response.stream.pipe(
-      Stream.decodeText,
-      Stream.splitLines,
-      Stream.filter((line) => line !== ""),
-      Stream.map((line) =>
-        Str.startsWith(DATA)(line) ? Str.slice(DATA.length)(line) : line
+    yield* Subscription.open({
+      arguments: yield* argumentsOf(json),
+      client: CLIENT,
+      cursor: Option.fromUndefinedOr(cursor),
+      name,
+      payload: Schema.Json,
+      url,
+    }).pipe(
+      Stream.mapEffect((item) =>
+        Effect.mapError(encodeJson(item), unprintable)
       ),
-      Stream.runForEach((line) => Console.log(line))
+      Stream.runForEach(Console.log)
     );
 
     return 0;
   }).pipe(
-    Effect.catchTags({
-      HttpClientError: (issue) =>
-        failed(
-          `The call to ${url} failed: ${issue.message}. Is the Api running?`
-        ),
-    })
+    Effect.catchTag("SubscriptionError", ({ message }) => failed(message))
   );
 
 const main = Effect.gen(function* () {

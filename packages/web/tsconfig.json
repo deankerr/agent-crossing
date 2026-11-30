@@ -7,7 +7,12 @@
     "plugins": [
       {
         "name": "@effect/language-service",
-        "diagnostics": false
+        "diagnostics": false,
+        "allowedExperimentalApis": ["effect/ai/McpClient"],
+        "allowedUnstableApis": [
+          "effect/ai/McpProtocol",
+          "effect/http/FetchHttpClient"
+        ]
       }
     ]
   },

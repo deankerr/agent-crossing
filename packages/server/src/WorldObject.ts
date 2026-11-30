@@ -1,9 +1,8 @@
-import * as ReplyView from "@agent-crossing/views/ReplyView";
-import * as StreamFrame from "@agent-crossing/views/StreamFrame";
 import * as View from "@agent-crossing/views/View";
+import * as WorldView from "@agent-crossing/views/WorldView";
 import * as Command from "@agent-crossing/world/Command";
 import * as Entity from "@agent-crossing/world/Entity";
-import type * as Event from "@agent-crossing/world/Event";
+import * as Event from "@agent-crossing/world/Event";
 import * as World from "@agent-crossing/world/World";
 import * as Rivet from "@alchemy.run/rivet";
 import * as Arr from "effect/Array";
@@ -20,7 +19,7 @@ import * as Stream from "effect/Stream";
 
 import * as Cluster from "./Cluster.ts";
 import * as Storage from "./internal/world-object/storage.ts";
-import { LiveItem, StreamItem, Verdict } from "./internal/world-object/wire.ts";
+import { FollowItem, Verdict } from "./internal/world-object/wire.ts";
 
 /** The one world every caller shares. */
 export const WORLD_NAME = "world-7";
@@ -33,15 +32,29 @@ const decodeView = Schema.decodeUnknownEffect(View.View);
 const decodeId = Schema.decodeUnknownEffect(Entity.Id);
 
 const encodeVerdict = Schema.encodeEffect(Verdict);
-const encodeStreamItem = Schema.encodeEffect(StreamItem);
-const encodeLiveItem = Schema.encodeEffect(LiveItem);
+const encodeFollowItem = Schema.encodeEffect(FollowItem);
+const encodeWorldView = Schema.encodeEffect(WorldView.WorldView);
+
+const decodeAfter = Schema.decodeUnknownEffect(
+  Schema.OptionFromNullOr(Event.Seq)
+);
 
 const encodeFound = Schema.encodeEffect(Schema.OptionFromNullOr(Entity.Entity));
 
-const heartbeat = StreamItem.cases.Heartbeat.make({});
+const REPLAY_MAX_EVENTS = 1000;
 
-const framed = (frame: typeof StreamFrame.StreamFrame.Type) =>
-  StreamItem.cases.Frame.make({ frame });
+const startOf = (
+  after: Option.Option<typeof Event.Seq.Type>,
+  head: typeof Event.Seq.Type
+) =>
+  Option.match(after, {
+    onNone: () =>
+      FollowItem.cases.Started.make({ cursor: head, truncated: false }),
+    onSome: (seen) =>
+      seen > head || head - seen > REPLAY_MAX_EVENTS
+        ? FollowItem.cases.Started.make({ cursor: head, truncated: true })
+        : FollowItem.cases.Started.make({ cursor: seen, truncated: false }),
+  });
 
 const beating = <A, B, E>(stream: Stream.Stream<A, E>, beat: B) =>
   Stream.merge(
@@ -86,9 +99,7 @@ const instance = Effect.gen(function* () {
         });
         yield* PubSub.publishAll(live, happened);
 
-        return Verdict.cases.Accepted.make({
-          text: ReplyView.text(events, after, now),
-        });
+        return Verdict.cases.Accepted.make({ events: happened });
       })
     );
 
@@ -105,49 +116,51 @@ const instance = Effect.gen(function* () {
 
         return yield* encodeFound(found);
       }).pipe(Effect.orDie),
-    follow: () =>
+    entities: () =>
+      Effect.gen(function* () {
+        const seen = yield* serialised(
+          Effect.all({ cursor: Ref.get(head), world: Ref.get(world) })
+        );
+
+        return yield* encodeWorldView(WorldView.of(seen.world, seen.cursor));
+      }).pipe(Effect.orDie),
+    follow: (after: typeof Event.Seq.Encoded | null) =>
       Stream.unwrap(
         Effect.gen(function* () {
-          // WARNING: subscribe and read the world in one serialised step, or events are lost or repeated.
+          const asked = yield* decodeAfter(after);
+
+          // WARNING: subscribe and read the head in one serialised step, or events are lost or repeated.
           const opened = yield* serialised(
             Effect.all({
-              cursor: Ref.get(head),
+              head: Ref.get(head),
               subscription: PubSub.subscribe(live),
-              world: Ref.get(world),
             })
           );
 
-          const opening = Stream.fromIterable(
-            Arr.map(StreamFrame.opening(opened.world, opened.cursor), framed)
+          const started = startOf(asked, opened.head);
+
+          const missed = yield* Storage.between(
+            storage,
+            started.cursor,
+            opened.head
           );
 
-          const happenings = Stream.map(
-            Stream.fromSubscription(opened.subscription),
-            ({ event, seq }) =>
-              framed(
-                StreamFrame.StreamFrame.cases.Happened.make({ event, seq })
-              )
-          );
-
-          return beating(Stream.concat(opening, happenings), heartbeat).pipe(
-            Stream.mapEffect((item) => Effect.orDie(encodeStreamItem(item)))
-          );
-        })
-      ),
-    live: () =>
-      Stream.unwrap(
-        Effect.map(PubSub.subscribe(live), (subscription) =>
-          Stream.concat(
-            Stream.succeed(LiveItem.cases.Started.make({})),
-            beating(
-              Stream.map(
-                Stream.fromSubscription(subscription),
-                ({ event, seq }) => LiveItem.cases.Happened.make({ event, seq })
-              ),
-              LiveItem.cases.Heartbeat.make({})
+          const happenings = Stream.concat(
+            Stream.fromIterable(missed),
+            Stream.fromSubscription(opened.subscription)
+          ).pipe(
+            Stream.map(({ event, seq }) =>
+              FollowItem.cases.Happened.make({ event, seq })
             )
-          ).pipe(Stream.mapEffect((item) => Effect.orDie(encodeLiveItem(item))))
-        )
+          );
+
+          return Stream.concat(
+            Stream.succeed(started),
+            beating(happenings, FollowItem.cases.Heartbeat.make({}))
+          ).pipe(
+            Stream.mapEffect((item) => Effect.orDie(encodeFollowItem(item)))
+          );
+        }).pipe(Effect.orDie)
       ),
     view: (view: typeof View.View.Encoded) =>
       Effect.gen(function* () {

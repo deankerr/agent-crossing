@@ -73,14 +73,14 @@ One world, kept in one place and reached over MCP. Each package's `package.json`
 - `packages/definitions` The vocabulary that definitions are written in: components, models, the palette and the shape of a prefab
 - `packages/prefabs` The prefabs, as data: one file to a prefab, by category
 - `packages/world` What exists and how it changes, as pure functions: cells, regions, entities, walks, the world, commands, events and refusals
-- `packages/views` The world in words, as pure functions from the world or its events to text: each view, the reply to an accepted command, and the frames of the world's event stream
+- `packages/views` The world in words, as pure functions from the world or its events to text: each view, the reply to an accepted command, and the whole world as data, for a program that keeps a copy of it
 - `packages/generator` A generator: the biomes, the landscape they make, and a script that sends it to the live world over MCP as ordinary commands
-- `packages/mcp-events` The MCP Events extension on its own, with nothing of the world in it: `events/list` and `events/stream` over any event types it is given, and a script that lists and follows them
-- `packages/server` Where the one live world is kept and served: the World Durable Object (`WorldObject`), the MCP tools built from the commands and views (`McpServer`), each character's own MCP server (`CharacterServer`) with its MCP event type (`Arrived`), and the event stream (`EventStream`), routed by a Cloudflare Worker (`Api`)
-- `packages/web` The web app, holding the 3D spectator view
+- `packages/mcp-events` The MCP Events extension on its own, with nothing of the world in it: `events/list` and `events/stream` over any event types it is given, a client that follows one (`Subscription`), and a script that lists and follows them
+- `packages/server` Where the one live world is kept and served: the World Durable Object (`WorldObject`), the MCP tools built from the commands and views (`McpServer`), each character's own MCP server (`CharacterServer`) with its MCP event type (`Arrived`), and the world's own MCP event type, its whole history (`Happened`), routed by a Cloudflare Worker (`Api`)
+- `packages/web` The web app, holding the 3D spectator view: an MCP client of the Api like any other, reading the world with `view_world` and following `happened`
 - `packages/pi` A Pi agent set up to live in the world, for a developing agent to run and talk to
 
-Imports point one way: `definitions` ← `prefabs` ← `world` ← `views` ← `server`, and `web` never reads `server`. `oxlint.config.ts` holds the rule for each package and enforces it. The world package holds no wording, and no text in `views` names an MCP tool.
+Imports point one way: `definitions` ← `prefabs` ← `world` ← `views` ← `server`, and `web` never reads `server`: it reaches the world over MCP, with the client in `mcp-events`. `oxlint.config.ts` holds the rule for each package and enforces it. The world package holds no wording, and no text in `views` names an MCP tool.
 
 ### Careful and open
 

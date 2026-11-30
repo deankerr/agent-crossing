@@ -9,9 +9,9 @@
     "./CellView": "./src/CellView.ts",
     "./EventText": "./src/EventText.ts",
     "./ReplyView": "./src/ReplyView.ts",
-    "./StreamFrame": "./src/StreamFrame.ts",
     "./SummaryView": "./src/SummaryView.ts",
-    "./View": "./src/View.ts"
+    "./View": "./src/View.ts",
+    "./WorldView": "./src/WorldView.ts"
   },
   "dependencies": {
     "@agent-crossing/definitions": "workspace:*",

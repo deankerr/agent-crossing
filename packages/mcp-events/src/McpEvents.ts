@@ -12,7 +12,7 @@ import type * as EventType from "./EventType.ts";
 import * as Wire from "./internal/wire.ts";
 
 /** The key a server declares the Events extension under, in its capabilities' `extensions`. */
-export const EXTENSION = "io.modelcontextprotocol/events";
+export const { EXTENSION } = Wire;
 
 const decodeRequest = Schema.decodeUnknownOption(
   Schema.fromJsonString(Wire.Request)

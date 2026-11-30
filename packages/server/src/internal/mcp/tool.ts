@@ -1,9 +1,12 @@
+import * as Event from "@agent-crossing/world/Event";
+import * as Prompt from "effect/ai/Prompt";
 import * as Tool from "effect/ai/Tool";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
+import * as SchemaGetter from "effect/SchemaGetter";
 import * as Str from "effect/String";
 
 class Refused extends Schema.TaggedError<
@@ -29,7 +32,49 @@ export const queryTool = <
     .annotate(Tool.Idempotent, true)
     .annotate(Tool.OpenWorld, false);
 
-/** A tool that edits the world: it answers in text and may refuse. */
+/**
+ * A tool that only reads the world and answers in data: its result is the
+ * data as structured content, with a short text of it as the content.
+ */
+export const dataTool = <const Name extends string, Success extends Schema.Top>(
+  name: Name,
+  options: {
+    readonly description: string;
+    readonly success: Success;
+    readonly text: (data: Success["Type"]) => string;
+  }
+) =>
+  Tool.make(name, {
+    description: options.description,
+    failure: Refused,
+    success: options.success,
+    toModelOutput: (data) => [Prompt.textPart({ text: options.text(data) })],
+  })
+    .annotate(Tool.Readonly, true)
+    .annotate(Tool.Idempotent, true)
+    .annotate(Tool.OpenWorld, false);
+
+const Edited = Schema.Struct({
+  events: Schema.Array(Event.Seq).annotate({
+    description:
+      "The sequence numbers of the events the command caused, in order: follow the event type `happened` from just before the first to see them. Empty when nothing changed.",
+  }),
+}).pipe(
+  Schema.decodeTo(
+    Schema.Struct({ events: Schema.Array(Event.Seq), text: Schema.String }),
+    {
+      decode: SchemaGetter.forbidden(
+        () => "An edit's result cannot be read back into its text"
+      ),
+      encode: SchemaGetter.transform(({ events }) => ({ events })),
+    }
+  )
+);
+
+/**
+ * A tool that edits the world and may refuse: it answers in text, with the
+ * sequence numbers of the events it caused as structured content.
+ */
 export const editTool = <
   const Name extends string,
   Parameters extends Schema.Constraint,
@@ -38,7 +83,12 @@ export const editTool = <
   options: { readonly description: string; readonly parameters: Parameters },
   hints: { readonly destructive: boolean; readonly idempotent: boolean }
 ) =>
-  Tool.make(name, { ...reply, ...options })
+  Tool.make(name, {
+    ...options,
+    failure: Refused,
+    success: Edited,
+    toModelOutput: ({ text }) => [Prompt.textPart({ text })],
+  })
     .annotate(Tool.Destructive, hints.destructive)
     .annotate(Tool.Idempotent, hints.idempotent)
     .annotate(Tool.OpenWorld, false);

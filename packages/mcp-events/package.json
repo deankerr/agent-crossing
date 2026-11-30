@@ -7,7 +7,8 @@
   "sideEffects": false,
   "exports": {
     "./EventType": "./src/EventType.ts",
-    "./McpEvents": "./src/McpEvents.ts"
+    "./McpEvents": "./src/McpEvents.ts",
+    "./Subscription": "./src/Subscription.ts"
   },
   "scripts": {
     "events": "bun scripts/events.ts",

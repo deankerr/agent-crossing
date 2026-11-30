@@ -2,6 +2,9 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Option from "effect/Option";
@@ -11,6 +14,7 @@ import * as Str from "effect/String";
 
 import * as EventType from "../src/EventType.ts";
 import * as McpEvents from "../src/McpEvents.ts";
+import * as Subscription from "../src/Subscription.ts";
 
 const asked: EventType.From[] = [];
 
@@ -37,6 +41,18 @@ const said = EventType.make({
 });
 
 const answer = McpEvents.handler([said]);
+
+const served = HttpClient.make((request) =>
+  Effect.gen(function* () {
+    const web = yield* Effect.orDie(HttpClientRequest.toWeb(request));
+    const answered = yield* answer(HttpServerRequest.fromWeb(web));
+
+    return HttpClientResponse.fromWeb(
+      request,
+      HttpServerResponse.toWeb(Option.getOrThrow(answered))
+    );
+  })
+);
 
 const JsonText = Schema.fromJsonString(Schema.Unknown);
 const encodeJson = Schema.encodeEffect(JsonText);
@@ -327,6 +343,32 @@ describe("the Events extension", () => {
       );
 
       expect(Option.isNone(answered)).toBeTruthy();
+    })
+  );
+
+  it.effect("gives a subscriber back the items the event type streamed", () =>
+    Effect.gen(function* () {
+      const items = yield* Stream.runCollect(
+        Subscription.open({
+          arguments: { room: "kitchen" },
+          client: { name: "test", version: "0" },
+          cursor: Option.none(),
+          name: "something_said",
+          payload: said.payload,
+          url: "http://test/mcp",
+        })
+      ).pipe(Effect.provideService(HttpClient.HttpClient, served));
+
+      expect(items).toStrictEqual([
+        EventType.started({ cursor: "c0", truncated: false }),
+        EventType.happened({
+          cursor: "c1",
+          eventId: "e1",
+          payload: { room: "kitchen", words: "hello" },
+          timestamp: "2026-11-28T12:00:00.000Z",
+        }),
+        EventType.heartbeat({ cursor: "c1" }),
+      ]);
     })
   );
 });

@@ -3,8 +3,9 @@ import { createContext, use, useSyncExternalStore } from "react";
 
 import type { WorldStream } from "../stream/live-stream.ts";
 import {
+  arrived,
   initialStreamState,
-  receive,
+  received,
   withConnection,
 } from "../stream/stream-state.ts";
 import type { StreamState } from "../stream/stream-state.ts";
@@ -35,8 +36,11 @@ export const startSpectator = (stream: WorldStream) => {
     onConnection: (connection) => {
       publish(withConnection(state, connection));
     },
-    onFrame: (frame) => {
-      publish(receive(state, frame));
+    onEvent: (seq, event) => {
+      publish(received(state, seq, event));
+    },
+    onWorld: (world, cursor) => {
+      publish(arrived(state, world, cursor));
     },
   });
 

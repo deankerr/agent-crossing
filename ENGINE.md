@@ -26,7 +26,7 @@ The engine is the `world` package and the World object in `server`. Where the li
 
 **Two ways in.** The edit tools change the world directly and are how a scenario is set up. A character's endpoint offers only what that character can do. They are separate MCP servers over the same world.
 
-**An agent is woken for little.** Every MCP event costs a connected agent a model call, even to ignore it, so events of the world are not pushed as they happen. Today one thing is pushed: a character's own arrival at the end of a walk. It is a timer in the Worker, set from the walk, and not an event in the history.
+**An agent is woken for little.** Every MCP event costs a connected agent a model call, even to ignore it, so events of the world are not pushed as they happen. Today one thing is pushed: a character's own arrival at the end of a walk. It is a timer in the Worker, set from the walk, and not an event in the history. The world's own MCP server offers the whole history as the event type `happened`, for a program that keeps a copy of the world rather than for an agent.
 
 **Three things share the word "event".** An event is a fact in the history. What is pushed to wake an agent is something else, and has no word of its own yet. MCP Events is the protocol extension that carries the push.
 

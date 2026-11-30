@@ -436,6 +436,9 @@ importers:
       '@agent-crossing/generator':
         specifier: workspace:*
         version: link:../generator
+      '@agent-crossing/mcp-events':
+        specifier: workspace:*
+        version: link:../mcp-events
       '@agent-crossing/prefabs':
         specifier: workspace:*
         version: link:../prefabs

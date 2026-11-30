@@ -12,7 +12,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import * as Arrival from "./internal/arrived/arrival.ts";
-import { LiveItem } from "./internal/world-object/wire.ts";
+import { FollowItem } from "./internal/world-object/wire.ts";
 import * as WorldClient from "./WorldClient.ts";
 import { HEARTBEAT_INTERVAL } from "./WorldObject.ts";
 
@@ -71,8 +71,8 @@ export const eventType = Effect.map(
                 });
 
           // WARNING: read the character only once the World object is listening, or a walk can be missed.
-          yield* Stream.runForEach(world.live, (item) =>
-            LiveItem.match(item, {
+          yield* Stream.runForEach(world.follow(Option.none()), (item) =>
+            FollowItem.match(item, {
               Happened: ({ event }) =>
                 Result.match(Arrival.next(character, event), {
                   onFailure: () => Effect.void,

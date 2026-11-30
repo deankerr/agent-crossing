@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client";
 
 import { galleryWorld } from "./local/gallery.ts";
 import { landscapeWorld } from "./local/landscape.ts";
-import { eventsUrl, liveStream } from "./stream/live-stream.ts";
+import { liveStream, mcpUrl } from "./stream/live-stream.ts";
 import type { WorldStream } from "./stream/live-stream.ts";
 import { localStream } from "./stream/local-stream.ts";
 import { App } from "./ui/app.tsx";
@@ -100,7 +100,7 @@ const local = (world: Result.Result<World.World, string>) =>
 
 const stream: Result.Result<WorldStream, string> =
   choice._tag === "Live"
-    ? Result.succeed(liveStream(eventsUrl(choice.url)))
+    ? Result.succeed(liveStream(mcpUrl(choice.url)))
     : local(
         choice._tag === "Gallery" ? galleryWorld() : landscapeWorld(choice.spec)
       );

@@ -8,7 +8,6 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
@@ -33,7 +32,7 @@ const notFound = HttpServerResponse.text("Not found", { status: 404 });
 const mcpFor = (character: typeof Entity.Id.Type) =>
   Effect.flatMap(CharacterTools.handlers(character), (handlers) =>
     EffectMcpServer.registerToolkit(CharacterTools.toolkit, {
-      content: Record.map(CharacterTools.toolkit.tools, () => textContent),
+      content: { look: textContent },
     }).pipe(Effect.provide(CharacterTools.toolkit.toLayer(handlers)))
   ).pipe(
     Layer.effectDiscard,

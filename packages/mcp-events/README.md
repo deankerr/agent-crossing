@@ -1,6 +1,6 @@
 # @agent-crossing/mcp-events
 
-A small server-side implementation of the MCP Events extension, built on Effect. It knows nothing of Agent Crossing: the server hands it a list of event types, and it answers `events/list` and `events/stream` for them.
+A small implementation of the MCP Events extension, built on Effect. It knows nothing of Agent Crossing: the server hands it a list of event types, and it answers `events/list` and `events/stream` for them. Its client half calls the same two methods and reads the answers back.
 
 The extension is a beta and very new, and its spec may change. This file records which version we followed and how much of it we built.
 
@@ -22,6 +22,7 @@ It speaks MCP protocol revision 2026-07-28, the revision the extension is define
 - The `Mcp-Method` and `Mcp-Name` header checks, answered with HTTP 400 and `HeaderMismatch` (-32020)
 - `NotFound` (-32023) for an unknown event type, `InvalidParams` (-32602) for bad params or arguments, and method not found (-32601, with HTTP 404) for any other `events/*` method
 - `EXTENSION`, the key a server declares the extension under in its capabilities
+- A client for push delivery: `events/list`, and `events/stream` read back from its server-sent events into the items the server's event type gave, which runs in a browser as well as in Bun
 
 ## What is not implemented
 
@@ -45,4 +46,6 @@ It was checked by hand against OpenCode 2.4.2, and against Pi with `@sanity-labs
 
 The server builds each event type with `EventType.make` and gives the list to `McpEvents.handler`. It routes a request to the handler when `McpEvents.isFor` accepts it. The handler answers nothing to a body that is not a JSON-RPC request, so the server can pass that body on to its MCP handler.
 
-`pnpm events list` and `pnpm events follow <name> ['<json arguments>'] [cursor]` call a running server from the shell. They read `AGENT_CROSSING_URL` from the environment or the `.env` at the root of the repository.
+A client follows an event type with `Subscription.open`, which gives its items as a stream and ends when the server closes it, and lists the event types with `Subscription.list`. Whoever runs either provides the `HttpClient`, such as `FetchHttpClient.layer`.
+
+`pnpm events list` and `pnpm events follow <name> ['<json arguments>'] [cursor]` call a running server from the shell. They are built on `Subscription`, and print the listing and each item as JSON. They read `AGENT_CROSSING_URL` from the environment or the `.env` at the root of the repository.

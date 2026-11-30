@@ -25,6 +25,12 @@
   - A full, verbose JSON view
 - Owners could then design their own agent views
 
+## Tuned over time
+
+- What an agent sees, and when, is found by experiment and tuned over time
+- These decisions stay flexible: each is a modular piece where possible
+- The perfect interface for an agent's view is not designed up front
+
 ## Gaps in the map
 
 - A cell is one glyph, so an object sharing a cell with a character hides the character

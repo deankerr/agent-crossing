@@ -84,6 +84,12 @@ export const Look = Schema.TaggedStruct("Look", {
     "What a character sees around it now: where it is, and whether it is walking, and a map of the cells up to 3 away in each direction, with the character drawn as @, every entity where it is at this moment, and other characters listed by name and id.",
 });
 
+/** The whole world as data: not a member of {@link View}, which holds the views answered in words. */
+export const ViewWorld = Schema.TaggedStruct("ViewWorld", {}).annotate({
+  description:
+    "The whole world as data, for a program that keeps a copy of the world rather than for reading: every entity as it is stored, floors and liquids included, with the sequence number of the last event they include.",
+});
+
 /** What may be asked to see of the world. */
 export const View = Schema.Union([
   ViewSummary,

@@ -10,6 +10,7 @@
   "dependencies": {
     "@agent-crossing/definitions": "workspace:*",
     "@agent-crossing/generator": "workspace:*",
+    "@agent-crossing/mcp-events": "workspace:*",
     "@agent-crossing/prefabs": "workspace:*",
     "@agent-crossing/views": "workspace:*",
     "@agent-crossing/world": "workspace:*",

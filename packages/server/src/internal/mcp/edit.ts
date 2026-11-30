@@ -1,9 +1,11 @@
+import * as ReplyView from "@agent-crossing/views/ReplyView";
 import type * as Command from "@agent-crossing/world/Command";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import type * as Result from "effect/Result";
 
 import * as WorldClient from "../../WorldClient.ts";
-import type { Verdict } from "../world-object/wire.ts";
 import { refusalText } from "./refusal.ts";
 import { parsed, refused } from "./tool.ts";
 
@@ -11,19 +13,31 @@ import { parsed, refused } from "./tool.ts";
 export const AFTER_EDIT =
   "The result says what happened and shows a map of the affected area.";
 
-const answered = (verdict: typeof Verdict.Type) =>
-  verdict._tag === "Refused"
-    ? refused(`Refused: ${refusalText(verdict.refusal)}`)
-    : Effect.succeed(verdict.text);
-
 /**
  * The common path of every edit tool: the parsed command is acted on, and
- * the World object's reply passed on, or its refusal told in words.
+ * its events told in words with the view of what they touched, read from the
+ * world after them, beside their sequence numbers; or its refusal told in
+ * words.
  */
 export const editing = Effect.map(
   WorldClient.WorldClient,
   (world) => (command: Result.Result<typeof Command.Command.Type, string>) =>
-    Effect.flatMap(parsed(command), (parsedCommand) =>
-      Effect.flatMap(world.act(parsedCommand), answered)
-    )
+    Effect.gen(function* () {
+      const verdict = yield* world.act(yield* parsed(command));
+
+      if (verdict._tag === "Refused") {
+        return yield* refused(`Refused: ${refusalText(verdict.refusal)}`);
+      }
+
+      const events = Arr.map(verdict.events, ({ event }) => event);
+
+      const shown = yield* Effect.transposeOption(
+        Option.map(ReplyView.view(events), world.view)
+      );
+
+      return {
+        events: Arr.map(verdict.events, ({ seq }) => seq),
+        text: ReplyView.text(events, shown),
+      };
+    })
 );

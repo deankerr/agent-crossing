@@ -6,6 +6,15 @@ import * as Schema from "effect/Schema";
 
 import type * as EventType from "../EventType.ts";
 
+/** The MCP protocol revision the extension is defined for. */
+export const PROTOCOL_VERSION = "2026-07-28";
+
+/** The key a server declares the Events extension under, in its capabilities' `extensions`. */
+export const EXTENSION = "io.modelcontextprotocol/events";
+
+/** What starts the one line of each server-sent event that carries a message. */
+export const DATA = "data: ";
+
 /** A JSON-RPC request id. */
 export const Id = Schema.Union([Schema.String, Schema.Int]);
 
@@ -39,6 +48,27 @@ export interface Failure {
   readonly data?: { readonly kind: "event" };
 }
 
+/** A JSON-RPC response that carries an error, read only for its message. */
+export const FailureResponse = Schema.Struct({
+  jsonrpc: Schema.Literal("2.0"),
+  error: Schema.Struct({ code: Schema.Int, message: Schema.String }),
+});
+
+/** The result of `events/list`, as a client reads it. */
+export const ListResponse = Schema.Struct({
+  jsonrpc: Schema.Literal("2.0"),
+  result: Schema.Struct({
+    events: Schema.Array(
+      Schema.Struct({
+        name: Schema.String,
+        description: Schema.String,
+        inputSchema: Schema.Json,
+        payloadSchema: Schema.Json,
+      })
+    ),
+  }),
+});
+
 const SubscriptionMeta = Schema.Struct({
   "io.modelcontextprotocol/subscriptionId": Id,
 });
@@ -63,7 +93,7 @@ const notificationOf = <
   });
 
 /** Every message an `events/stream` response carries for an event type with this payload, the last being the result that closes it. */
-export const StreamMessage = (payload: Schema.Codec<unknown, unknown>) =>
+export const StreamMessage = <P>(payload: Schema.Codec<P, unknown>) =>
   Schema.Union([
     notificationOf("notifications/events/active", {
       cursor: Schema.String,
@@ -95,7 +125,7 @@ export const sseData = (payload: Schema.Codec<unknown, unknown>) => {
   );
 
   return (message: Message) =>
-    Effect.map(encode(message), (json) => `data: ${json}\n\n`);
+    Effect.map(encode(message), (json) => `${DATA}${json}\n\n`);
 };
 
 type Message = ReturnType<typeof StreamMessage>["Type"];

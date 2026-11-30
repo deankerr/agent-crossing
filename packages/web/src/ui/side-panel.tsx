@@ -17,7 +17,6 @@ const statusLabels: Readonly<Record<Status, string>> = {
   connecting: "Connecting…",
   live: "Live",
   local: "Local",
-  loading: "Loading…",
   reconnecting: "Reconnecting…",
   reloading: "Reloading…",
 };

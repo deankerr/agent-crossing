@@ -3,20 +3,27 @@ import type * as Entity from "@agent-crossing/world/Entity";
 import * as Event from "@agent-crossing/world/Event";
 import * as Region from "@agent-crossing/world/Region";
 import * as Walk from "@agent-crossing/world/Walk";
-import * as World from "@agent-crossing/world/World";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
 import * as EventText from "./EventText.ts";
-import * as MapView from "./internal/map-view.ts";
 import { totals } from "./internal/tally.ts";
 import { plural, rectText } from "./internal/words.ts";
+import * as View from "./View.ts";
 
 const walking = ({ walk }: typeof Entity.Walking.Type) => {
   const steps = Walk.steps(walk);
   const seconds = Math.ceil(Walk.duration(walk) / 1000);
 
   return `Walking to ${Cell.format(Walk.destination(walk))}: ${plural(steps, "step", "steps")}, about ${plural(seconds, "second", "seconds")}.`;
+};
+
+const loneWalk = (events: readonly (typeof Event.Event.Type)[]) => {
+  const [only, ...others] = events;
+
+  return only?._tag === "EntityWalked" && others.length === 0
+    ? Option.some(only.entity)
+    : Option.none();
 };
 
 const SENTENCES_SHOWN = 3;
@@ -41,49 +48,57 @@ const happened = (events: readonly (typeof Event.Event.Type)[]) => {
   );
 };
 
-const framed = (world: World.World, touched: typeof Region.Rect.Type) => {
+const touchedBy = (events: readonly (typeof Event.Event.Type)[]) =>
+  Region.bounding(Arr.flatMap(events, Event.cells));
+
+const framed = (touched: typeof Region.Rect.Type, shown: string) => {
   const padded = Region.padded(touched, PADDING);
-  const shown = Region.cut(padded, MAX_SIDE);
 
   return [
     "",
-    Region.same(shown, padded)
+    Region.same(Region.cut(padded, MAX_SIDE), padded)
       ? `The events touched ${rectText(touched)}.`
       : `The events touched ${rectText(touched)}. The map below shows at most ${MAX_SIDE} × ${MAX_SIDE} cells, from the north-west corner, so it leaves some of them out.`,
     "",
-    MapView.text(world, shown),
+    shown,
   ];
 };
 
-const mapped = (
-  events: readonly (typeof Event.Event.Type)[],
-  world: World.World
-) =>
-  Arr.join(
-    [
-      happened(events),
-      ...Option.match(Region.bounding(Arr.flatMap(events, Event.cells)), {
-        onNone: () => [],
-        onSome: (touched) => framed(world, touched),
-      }),
-    ],
-    "\n"
-  );
+/**
+ * The view that shows what the events did: a map of the rectangle they
+ * touched, with a margin, cut from its north-west corner when it is large.
+ * None when they touched no cell, or when they are a lone walk.
+ */
+export const view = (events: readonly (typeof Event.Event.Type)[]) =>
+  Option.isSome(loneWalk(events))
+    ? Option.none()
+    : Option.map(touchedBy(events), (touched) =>
+        View.ViewMap.make({
+          rect: Region.cut(Region.padded(touched, PADDING), MAX_SIDE),
+        })
+      );
 
 /**
  * The reply to an accepted command: what its events did, in a few sentences
- * or in totals when there are many, the cells they touched, and the map of
- * that rectangle in the world after them as it is at `now`. A walk is told
- * on its own, as where it goes and how long it takes.
+ * or in totals when there are many, then the cells they touched and `shown`,
+ * the text of the {@link view} of them, when there is one. A walk is told on
+ * its own, as where it goes and how long it takes.
  */
 export const text = (
   events: readonly (typeof Event.Event.Type)[],
-  world: World.World,
-  now: typeof Event.Timestamp.Type
-) => {
-  const [only, ...others] = events;
-
-  return only?._tag === "EntityWalked" && others.length === 0
-    ? walking(only.entity)
-    : mapped(events, World.at(world, now));
-};
+  shown: Option.Option<string>
+) =>
+  Option.match(loneWalk(events), {
+    onNone: () =>
+      Arr.join(
+        [
+          happened(events),
+          ...Option.match(Option.all({ shown, touched: touchedBy(events) }), {
+            onNone: () => [],
+            onSome: ({ shown: map, touched }) => framed(touched, map),
+          }),
+        ],
+        "\n"
+      ),
+    onSome: walking,
+  });

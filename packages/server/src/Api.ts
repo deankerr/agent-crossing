@@ -5,7 +5,7 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Option from "effect/Option";
 
 import * as CharacterServer from "./CharacterServer.ts";
-import * as EventStream from "./EventStream.ts";
+import * as Cors from "./internal/api/cors.ts";
 import * as McpServer from "./McpServer.ts";
 import * as WorldClient from "./WorldClient.ts";
 
@@ -19,7 +19,6 @@ export default class Api extends Cloudflare.Worker<Api>()(
   { dev: { port: DEV_PORT, strictPort: true }, main: import.meta.url },
   Effect.gen(function* () {
     const mcp = yield* McpServer.handler;
-    const events = yield* EventStream.handler;
     const character = yield* CharacterServer.handler;
 
     return {
@@ -27,28 +26,26 @@ export default class Api extends Cloudflare.Worker<Api>()(
         const request = yield* HttpServerRequest.HttpServerRequest;
         const { pathname } = new URL(request.url, "http://api");
 
-        if (pathname === "/events" && request.method === "OPTIONS") {
-          return EventStream.preflight();
+        const named = CharacterServer.characterOf(pathname);
+
+        if (pathname !== "/mcp" && Option.isNone(named)) {
+          return notFound();
         }
 
-        if (pathname === "/events" && request.method === "GET") {
-          return events();
+        if (request.method === "OPTIONS") {
+          return Cors.preflight(request);
         }
 
         if (pathname === "/mcp") {
-          return yield* mcp;
+          return yield* Cors.open(mcp);
         }
 
-        const named = CharacterServer.characterOf(pathname);
-
-        if (Option.isSome(named)) {
-          return yield* Option.match(named.value, {
+        return yield* Cors.open(
+          Option.match(Option.flatten(named), {
             onNone: () => Effect.succeed(notFound()),
             onSome: character,
-          });
-        }
-
-        return notFound();
+          })
+        );
       }),
     };
   }).pipe(Effect.provide(WorldClient.WorldClient.layer))

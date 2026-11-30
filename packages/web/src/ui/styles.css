@@ -161,7 +161,6 @@ p {
 }
 
 .badge-connecting .badge-dot,
-.badge-loading .badge-dot,
 .badge-reloading .badge-dot,
 .badge-reconnecting .badge-dot {
   animation: blink 1s ease-in-out infinite;
