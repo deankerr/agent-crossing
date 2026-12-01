@@ -2,7 +2,7 @@ import { Glyph } from "../components/Glyph.ts";
 import { Label } from "../components/Label.ts";
 import { Produces } from "../components/Produces.ts";
 import { Sheds } from "../components/Sheds.ts";
-import * as Prefab from "../Prefab.ts";
+import * as Prefab from "../primitives/Prefab.ts";
 import { Apple } from "./apple.ts";
 
 export const AppleTree = Prefab.make("apple tree", {

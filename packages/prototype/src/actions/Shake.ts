@@ -1,8 +1,10 @@
-import * as Action from "../Action.ts";
 import { Sheds } from "../components/Sheds.ts";
 import { Where } from "../components/Where.ts";
-import type * as Event from "../Event.ts";
-import * as World from "../World.ts";
+import * as Action from "../engine/Action.ts";
+import * as Apply from "../engine/Apply.ts";
+import type * as Event from "../engine/Event.ts";
+import * as Space from "../engine/Space.ts";
+import * as World from "../engine/World.ts";
 
 /**
  * Shake something within reach. What sheds drops each thing it holds onto a
@@ -16,7 +18,7 @@ export const Shake = Action.make("shake", (world, input) => {
     return Action.missing;
   }
 
-  if (!World.reaches(world, subject, target)) {
+  if (!Space.reaches(world, subject, target)) {
     return { refused: "out of reach" };
   }
 
@@ -31,7 +33,7 @@ export const Shake = Action.make("shake", (world, input) => {
   let now = world;
 
   for (const thing of target.inventory) {
-    const cell = World.freeCellBeside(now, target);
+    const cell = Space.freeCellBeside(now, target);
 
     const event: typeof Event.Event.Type =
       cell === undefined
@@ -56,7 +58,7 @@ export const Shake = Action.make("shake", (world, input) => {
           };
 
     events.push(event);
-    now = World.apply(now, event);
+    now = Apply.event(now, event);
   }
 
   return { events };

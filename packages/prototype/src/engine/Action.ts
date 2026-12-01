@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 
-import * as Cell from "./Cell.ts";
-import * as Entity from "./Entity.ts";
+import * as Cell from "../primitives/Cell.ts";
+import * as Entity from "../primitives/Entity.ts";
 import type * as Event from "./Event.ts";
 import type * as World from "./World.ts";
 
@@ -12,6 +12,7 @@ import type * as World from "./World.ts";
  */
 export const Input = Schema.Struct({
   cell: Schema.optionalKey(Cell.Cell),
+  name: Schema.optionalKey(Schema.String),
   prefab: Schema.optionalKey(Schema.String),
   subject: Schema.optionalKey(Entity.Id),
   target: Schema.optionalKey(Entity.Id),

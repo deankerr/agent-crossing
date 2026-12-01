@@ -1,9 +1,9 @@
 import * as Arr from "effect/Array";
 
-import * as Action from "../Action.ts";
 import { Produces } from "../components/Produces.ts";
 import { Producing } from "../components/Producing.ts";
-import * as World from "../World.ts";
+import * as Action from "../engine/Action.ts";
+import * as World from "../engine/World.ts";
 
 /**
  * What produces makes its fruit or seed, which appears in its inventory, and
@@ -53,6 +53,7 @@ export const Produce = Action.make("produce", (world, input) => {
             set: { due, since: world.tick },
           },
         ],
+        detail: made.length === 0 ? "nothing, as it is still full" : "",
         objects: made,
         subject: target,
         verb: "produce",

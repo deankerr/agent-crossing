@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import * as Entity from "./Entity.ts";
+import * as Entity from "../primitives/Entity.ts";
 import * as Schedule from "./Schedule.ts";
 
 /**
@@ -24,10 +24,12 @@ export const Change = Schema.Union([
 
 /**
  * One sentence, and the changes it makes. The subject and objects are
- * carried as they were before the event. An event may change nothing.
+ * carried as they were before the event, and `detail` is any words the
+ * action adds to the end: "to 6,9". An event may change nothing.
  */
 export const Event = Schema.Struct({
   changes: Schema.Array(Change),
+  detail: Schema.optionalKey(Schema.String),
   objects: Schema.Array(Entity.Entity),
   subject: Schema.optionalKey(Entity.Entity),
   verb: Schema.String,

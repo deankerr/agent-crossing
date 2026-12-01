@@ -1,131 +1,147 @@
 import * as Arr from "effect/Array";
-import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 
-import type * as Action from "./Action.ts";
-import type * as Event from "./Event.ts";
-import type * as Prefab from "./Prefab.ts";
-import * as World from "./World.ts";
+import * as Catalog from "./Catalog.ts";
+import type * as Action from "./engine/Action.ts";
+import * as Apply from "./engine/Apply.ts";
+import * as Clock from "./engine/Clock.ts";
+import type * as Event from "./engine/Event.ts";
+import * as Space from "./engine/Space.ts";
+import * as Text from "./engine/Text.ts";
+import * as World from "./engine/World.ts";
+import type * as Entity from "./primitives/Entity.ts";
+import * as Grammar from "./primitives/Grammar.ts";
 
-type Act = ReturnType<typeof Action.make>;
+type State = typeof World.World.Type;
 
-type Outcome = typeof Event.Outcome.Type;
+type Thing = typeof Entity.Entity.Type;
 
-interface Ran {
-  readonly action: string;
-  readonly outcome: Outcome;
-  readonly tick: number;
-}
-
-/**
- * A world together with the actions that can happen in it. This is the way
- * in: make one, and ask for actions. Nothing outside builds or changes a
- * world by hand.
- */
-interface Game {
-  readonly actions: readonly Act[];
-  readonly world: typeof World.World.Type;
-}
-
-/** An empty world at tick 0 that knows these prefabs and these actions. */
-export const make = (parts: {
-  readonly actions: readonly Act[];
-  readonly prefabs: readonly ReturnType<typeof Prefab.make>[];
-}) => {
-  const game: Game = {
-    actions: parts.actions,
-    world: {
-      entities: {},
-      nextId: 1,
-      prefabs: Record.fromEntries(
-        Arr.map(parts.prefabs, (prefab) => [prefab.name, prefab.components])
-      ),
-      schedule: [],
-      tick: 0,
-    },
-  };
-
-  return game;
+const empty: State = {
+  entities: {},
+  nextId: 1,
+  prefabs: Record.fromEntries(
+    Arr.map(Catalog.prefabs, (prefab) => [prefab.name, prefab.components])
+  ),
+  schedule: [],
+  tick: 0,
 };
 
-const run = (game: Game, name: string, input: typeof Action.Input.Type) => {
-  const outcome: Outcome = Option.match(
-    Arr.findFirst(game.actions, (action) => action.name === name),
-    {
-      onNone: () => ({ refused: `no such action: ${name}` }),
-      onSome: (action) => action.run(game.world, input),
-    }
+const named = (world: State, entity: Thing) => ({
+  id: entity.id,
+  label: Text.label(world, entity),
+});
+
+const told = (before: State, event: typeof Event.Event.Type) => ({
+  changes: Arr.mapAccum(event.changes, before, (world, change) => {
+    const next = Apply.change(world, change);
+
+    return [
+      next,
+      { ...change, text: Text.change(next, Catalog.components, change) },
+    ];
+  })[1],
+  objects: Arr.map(event.objects, (object) => named(before, object)),
+  subject:
+    event.subject === undefined ? undefined : named(before, event.subject),
+  text: Text.event(before, event),
+  verb: event.verb,
+});
+
+const made = (events: readonly (typeof Event.Event.Type)[]) =>
+  Arr.flatMap(events, (event) =>
+    Arr.flatMap(event.changes, (change) =>
+      "create" in change ? [change.entity] : []
+    )
   );
+
+const refusal = (
+  world: State,
+  action: string,
+  input: typeof Action.Input.Type,
+  reason: string
+) => {
+  const subject = World.find(world, input.subject);
+  const target = World.find(world, input.target);
+
+  return Grammar.sentence([
+    subject === undefined ? "nothing" : Text.said(world, [subject]),
+    `cannot ${action}${target === undefined ? "" : ` ${Text.said(world, [target])}`}:`,
+    reason,
+  ]);
+};
+
+/**
+ * A game: one world, and the only way in to it. Everything it takes and
+ * gives back is plain data that could cross a wire, as an MCP tool's would,
+ * and what it gives back carries its own wording. It logs nothing.
+ *
+ * `act` asks for one action by name. It gives back every action that ran
+ * because of it, in order: the one asked for, then any that were scheduled
+ * and came due. Each has its events, or why it was refused.
+ *
+ * `look` gives the whole world as it is now: the tick, every entity, and the
+ * schedule.
+ */
+export const make = () => {
+  let world = empty;
 
   return {
-    game:
-      "refused" in outcome
-        ? game
-        : {
-            ...game,
-            world: Arr.reduce(outcome.events, game.world, World.apply),
-          },
-    ran: { action: name, outcome, tick: game.world.tick } satisfies Ran,
-  };
-};
+    act: (
+      name: keyof typeof Catalog.actions,
+      input: typeof Action.Input.Type
+    ) => {
+      const result = Clock.perform(
+        Record.values(Catalog.actions),
+        world,
+        name,
+        input
+      );
 
-const due = (game: Game) =>
-  Option.getOrUndefined(
-    Arr.findFirst(game.world.schedule, (entry) => entry.at <= game.world.tick)
-  );
+      ({ world } = result);
 
-const created = (ran: readonly Ran[]) =>
-  Arr.flatMap(ran, ({ outcome }) =>
-    "refused" in outcome
-      ? []
-      : Arr.flatMap(outcome.events, (event) =>
-          Arr.flatMap(event.changes, (change) =>
-            "create" in change ? [change.entity] : []
-          )
-        )
-  );
+      return {
+        ran: Arr.map(result.ran, (ran) => {
+          const events = "refused" in ran.outcome ? [] : ran.outcome.events;
 
-/**
- * Asks for one action, and lets time pass. An action that someone does, and
- * is not refused, takes one tick. Then every scheduled action that is due
- * runs, each with an outcome of its own. Gives back the game as it is now,
- * every action that ran, in order, and the ids of the entities they made.
- */
-export const perform = (
-  game: Game,
-  action: Act,
-  input: typeof Action.Input.Type
-) => {
-  const first = run(game, action.name, input);
-  const took = input.subject !== undefined && !("refused" in first.ran.outcome);
-  const ran: Ran[] = [first.ran];
-
-  let now: Game = {
-    ...first.game,
-    world: {
-      ...first.game.world,
-      tick: first.game.world.tick + (took ? 1 : 0),
+          return {
+            action: ran.action,
+            events: Arr.mapAccum(events, ran.before, (before, event) => [
+              Apply.event(before, event),
+              told(before, event),
+            ])[1],
+            made: made(events),
+            refused:
+              "refused" in ran.outcome
+                ? {
+                    reason: ran.outcome.refused,
+                    text: refusal(
+                      ran.before,
+                      ran.action,
+                      ran.input,
+                      ran.outcome.refused
+                    ),
+                  }
+                : undefined,
+            tick: ran.before.tick,
+          };
+        }),
+        tick: world.tick,
+      };
     },
+
+    look: () => ({
+      entities: Arr.map(Record.values(world.entities), (entity) => ({
+        ...named(world, entity),
+        cell: Space.cellOf(world, entity),
+        holds: Arr.map(entity.inventory, (held) => named(world, held)),
+        prefab: entity.prefab,
+        text: Text.entity(world, Catalog.components, entity),
+      })),
+      schedule: Arr.map(world.schedule, (entry) => ({
+        ...entry,
+        text: Text.change(world, Catalog.components, { schedule: entry }),
+      })),
+      tick: world.tick,
+    }),
   };
-
-  for (let entry = due(now); entry !== undefined; entry = due(now)) {
-    const fired = entry;
-
-    const next = run(
-      {
-        ...now,
-        world: {
-          ...now.world,
-          schedule: Arr.filter(now.world.schedule, (other) => other !== fired),
-        },
-      },
-      fired.action,
-      fired.input
-    );
-
-    ran.push(next.ran);
-    now = next.game;
-  }
-
-  return { game: now, made: created(ran), ran };
 };

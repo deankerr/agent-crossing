@@ -121,6 +121,8 @@ export default defineConfig({
         "packages/prototype/src/*.ts",
         "packages/prototype/src/actions/*.ts",
         "packages/prototype/src/components/*.ts",
+        "packages/prototype/src/engine/*.ts",
+        "packages/prototype/src/primitives/*.ts",
         "packages/server/src/*.ts",
         "packages/views/src/*.ts",
         "packages/world/src/*.ts",
