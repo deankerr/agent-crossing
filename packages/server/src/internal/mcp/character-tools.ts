@@ -28,7 +28,7 @@ const views = {
   look: {
     bound: "character",
     description:
-      "What you see around you now: where you are, and whether you are walking, and a map of the cells up to 3 away in each direction, with you drawn as @, every entity where it is at this moment, and other characters listed by name and id.",
+      "What you see around you now: where you are, and whether you are walking, and a map of the cells up to 3 away in each direction, with you drawn as @, every entity where it is at this moment, other characters listed by name and id, and each entity in sight that bears something, such as a fruit tree, with its id and whether what it bears has grown.",
     of: View.Look,
   },
 } satisfies Record<string, Bound<(typeof View.View.members)[number]>>;
@@ -38,6 +38,12 @@ const commands = {
     bound: "entity",
     description: `Starts walking to a cell by the shortest path, one step of ${Walk.STEP_MS} ms to a cell north, south, east or west, around obstacles and through places you may be. A walk begins from where you are now, even partway through another walk, which it replaces. The result says how long the walk takes; refused if no path leads there.`,
     of: Command.WalkEntity,
+  },
+  shake: {
+    bound: "by",
+    description:
+      "Shakes an entity that bears something, such as a fruit tree, given by its id: look lists each in sight with its id. It must be on your own cell or one of the four beside it, north, south, east or west. If what it bears has grown, it all falls into the cells around it, and whatever finds no room is lost; it then grows back over time. Shaking it before then is allowed, and nothing falls. The result says what fell and where.",
+    of: Command.ShakeEntity,
   },
 } satisfies Record<string, Bound<(typeof Command.Command.members)[number]>>;
 

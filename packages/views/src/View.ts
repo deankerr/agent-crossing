@@ -81,7 +81,7 @@ export const Look = Schema.TaggedStruct("Look", {
   }),
 }).annotate({
   description:
-    "What a character sees around it now: where it is, and whether it is walking, and a map of the cells up to 3 away in each direction, with the character drawn as @, every entity where it is at this moment, and other characters listed by name and id.",
+    "What a character sees around it now: where it is, and whether it is walking, and a map of the cells up to 3 away in each direction, with the character drawn as @, every entity where it is at this moment, other characters listed by name and id, and each entity in sight that bears something, with its id and whether what it bears has grown.",
 });
 
 /** The world as data: not a member of {@link View}, which holds the views answered in words. */
@@ -206,7 +206,8 @@ export const text = (
         world,
         Option.fromNullishOr(region),
         Option.fromNullishOr(prefab),
-        limit ?? EntityListView.DEFAULT_LIMIT
+        limit ?? EntityListView.DEFAULT_LIMIT,
+        now
       ),
     ViewHistory: () => HistoryView.text(latest, eventCount),
     ViewMap: ({ rect }) =>

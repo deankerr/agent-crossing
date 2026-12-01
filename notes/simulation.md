@@ -11,7 +11,7 @@
 
 ## Activities
 
-- Each activity in [Stories](stories.md) needs new entities, components and rules
+- Each activity in [Stories](stories/README.md) needs new entities, components and rules
 
 ## Suggestions
 

@@ -6,6 +6,7 @@ import type * as World from "@agent-crossing/world/World";
 import * as Arr from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 
 import { cellNoise, unitOf } from "./hash.ts";
 import { standingSurface } from "./layout.ts";
@@ -41,6 +42,8 @@ export interface EntityInstance {
   readonly shade: number;
   /** Its walk, when it has one; `x`, `y` and `z` are where the walk ends. */
   readonly stride: Option.Option<Stride>;
+  /** The entity drawn, for what changes with the clock beyond its walk. */
+  readonly entity: typeof Entity.Entity.Type;
 }
 
 /** The entities drawn with one painted model. */
@@ -295,6 +298,28 @@ export const lastArrival = (instances: readonly EntityInstance[]) => {
 };
 
 /**
+ * How large an entity's fruit is drawn at `now`: its ripeness, or full size
+ * for an entity that bears nothing.
+ */
+export const fruitSizeAt = (instance: EntityInstance, now: number) =>
+  Option.getOrElse(Entity.ripeness(instance.entity, now), () => 1);
+
+/** When the last of the instances' fruit is ripe again, if any was shaken. */
+export const lastRipening = (instances: readonly EntityInstance[]) => {
+  const ripenings = Arr.filterMap(instances, ({ entity }) => {
+    const { bears, shakenAt } = Entity.components(entity);
+
+    return bears === undefined || shakenAt === undefined
+      ? Result.failVoid
+      : Result.succeed(shakenAt + bears.regrowMs);
+  });
+
+  return ripenings.length === 0
+    ? Option.none<number>()
+    : Option.some(Math.max(...ripenings));
+};
+
+/**
  * Every entity but the floors and liquids, standing on its cell (at the top
  * of the liquid when there is one) and grouped by the painted model that
  * draws it. Entities on cells without a floor or liquid are left out.
@@ -333,6 +358,7 @@ export const entityInstances = (world: Pick<World.World, "entities">) => {
       const instance: EntityInstance = {
         ...end,
         cell: entity.cell,
+        entity,
         heading:
           model.pose === "fence"
             ? fenceHeading(entity.cell, fences.get(entity.prefab) ?? noFences)

@@ -16,6 +16,7 @@ interface Tally {
   readonly changed: number;
   readonly moved: number;
   readonly walked: number;
+  readonly shaken: number;
   readonly removed: number;
 }
 
@@ -30,6 +31,7 @@ const none: Tally = {
   moved: 0,
   placed: 0,
   removed: 0,
+  shaken: 0,
   walked: 0,
 };
 
@@ -77,6 +79,11 @@ const tallied = (tally: Tally, event: typeof Event.Event.Type) =>
       };
     },
     EntityMoved: () => ({ ...tally, moved: tally.moved + 1 }),
+    EntityShaken: ({ fell }) => ({
+      ...tally,
+      placed: tally.placed + fell.length,
+      shaken: tally.shaken + 1,
+    }),
     EntityWalked: () => ({ ...tally, walked: tally.walked + 1 }),
   }) satisfies Tally;
 
@@ -104,6 +111,7 @@ export const totals = (events: readonly (typeof Event.Event.Type)[]) => {
     ...part(tally.placed, (n) => `placed ${entitiesWord(n)}`),
     ...part(tally.moved, (n) => `moved ${entitiesWord(n)}`),
     ...part(tally.walked, (n) => `set ${entitiesWord(n)} walking`),
+    ...part(tally.shaken, (n) => `shook ${entitiesWord(n)}`),
     ...part(tally.changed, (n) => `changed ${entitiesWord(n)}`),
   ];
 

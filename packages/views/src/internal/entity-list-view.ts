@@ -1,13 +1,14 @@
 import type * as Prefabs from "@agent-crossing/prefabs/Prefabs";
 import * as Cell from "@agent-crossing/world/Cell";
 import * as Entity from "@agent-crossing/world/Entity";
+import type * as Event from "@agent-crossing/world/Event";
 import * as Region from "@agent-crossing/world/Region";
 import * as World from "@agent-crossing/world/World";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 
-import { nounOf, quoted } from "./words.ts";
+import { bearing, nounOf, quoted } from "./words.ts";
 
 /** {@link text} lists at most this many entities. */
 export const MAX_LIMIT = 500;
@@ -15,7 +16,9 @@ export const DEFAULT_LIMIT = 100;
 
 type Present = typeof Entity.Entity.Type;
 
-const entityLine = (entity: Present) => {
+type Time = typeof Event.Timestamp.Type;
+
+const entityLine = (entity: Present, now: Time) => {
   const { colors, level, text } = entity.components;
 
   const own = Arr.filter(
@@ -35,7 +38,12 @@ const entityLine = (entity: Present) => {
     (part) => part !== ""
   );
 
-  return `${entity.id} ${entity.prefab} (${nounOf(entity)}) at ${Cell.format(entity.cell)}${own.length === 0 ? "" : `: ${Arr.join(own, ", ")}`}`;
+  const has = Option.match(bearing(entity, now), {
+    onNone: () => "",
+    onSome: (phrase) => `, ${phrase}`,
+  });
+
+  return `${entity.id} ${entity.prefab} (${nounOf(entity)}) at ${Cell.format(entity.cell)}${has}${own.length === 0 ? "" : `: ${Arr.join(own, ", ")}`}`;
 };
 
 const inRegion = (region: Option.Option<typeof Region.Region.Type>) =>
@@ -51,13 +59,15 @@ const inRegion = (region: Option.Option<typeof Region.Region.Type>) =>
 /**
  * The entities in a region, or the whole world, oldest first, capped at
  * `limit`. With a prefab, only entities of that prefab; without one, every
- * entity but the floors and liquids.
+ * entity but the floors and liquids. Each says whether what it bears has
+ * grown at `now`.
  */
 export const text = (
   world: World.World,
   region: Option.Option<typeof Region.Region.Type>,
   prefab: Option.Option<typeof Prefabs.Name.Type>,
-  limit: number
+  limit: number,
+  now: Time
 ) => {
   const cap = Math.max(1, Math.min(MAX_LIMIT, Math.trunc(limit)));
   const isIn = inRegion(region);
@@ -88,7 +98,7 @@ export const text = (
       found.length > cap
         ? `${found.length} ${what(found.length)} ${where}; showing the first ${cap} (the limit is ${cap}, at most ${MAX_LIMIT}). Narrow the region or prefab to see the rest.`
         : `${found.length} ${what(found.length)} ${where}:`,
-      ...Arr.map(shown, entityLine),
+      ...Arr.map(shown, (entity) => entityLine(entity, now)),
     ],
     "\n"
   );

@@ -24,6 +24,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 /** A part with its color settled: its shade, or the entity's override for it. */
 interface PaintedPart {
+  readonly name: typeof Model.PartName.Type;
   readonly hex: string;
   readonly glow: boolean;
   readonly forms: readonly (typeof Model.Form.Type)[];
@@ -39,11 +40,26 @@ export interface PaintedModel {
   readonly parts: readonly PaintedPart[];
 }
 
+/**
+ * One form of a model's fruit, built about its own center so it can swell
+ * in place, and drawn at `at` in the model.
+ */
+export interface FruitGeometry {
+  readonly at: readonly [number, number, number];
+  readonly geometry: BufferGeometry;
+  readonly glow: boolean;
+}
+
 interface ModelGeometry {
   readonly lit: Option.Option<BufferGeometry>;
   readonly glowing: Option.Option<BufferGeometry>;
+  readonly fruit: readonly FruitGeometry[];
   readonly height: number;
 }
+
+const FRUIT = "fruit";
+
+const isFruit = (part: PaintedPart) => part.name === FRUIT;
 
 /** The hex a part is painted: the entity's color for it, or its own shade. */
 export const partHex = (
@@ -84,6 +100,7 @@ export const paintedModelOf = (entity: typeof Entity.Entity.Type) => {
       forms: part.forms,
       glow: part.glow === true,
       hex: partHex(part, colors),
+      name: part.name,
     })),
     pose: model.pose,
   };
@@ -163,13 +180,39 @@ const topOf = (geometry: Option.Option<BufferGeometry>) =>
     },
   });
 
+const fruitGeometry = (part: PaintedPart) =>
+  Arr.getSomes(
+    Arr.map(part.forms, ({ at, ...centered }) =>
+      Option.map(formGeometry(part.hex, centered), (geometry) => {
+        const fruit: FruitGeometry = {
+          at: at ?? [0, 0, 0],
+          geometry,
+          glow: part.glow,
+        };
+
+        return fruit;
+      })
+    )
+  );
+
+const fruitTop = ({ at, geometry }: FruitGeometry) =>
+  at[1] + topOf(Option.some(geometry));
+
 const buildGeometry = (model: PaintedModel) => {
-  const lit = merged(Arr.filter(model.parts, (part) => !part.glow));
-  const glowing = merged(Arr.filter(model.parts, (part) => part.glow));
+  const rest = Arr.filter(model.parts, (part) => !isFruit(part));
+  const lit = merged(Arr.filter(rest, (part) => !part.glow));
+  const glowing = merged(Arr.filter(rest, (part) => part.glow));
+  const fruit = Arr.flatMap(Arr.filter(model.parts, isFruit), fruitGeometry);
 
   return {
+    fruit,
     glowing,
-    height: Math.max(0, topOf(lit), topOf(glowing)),
+    height: Math.max(
+      0,
+      topOf(lit),
+      topOf(glowing),
+      ...Arr.map(fruit, fruitTop)
+    ),
     lit,
   } satisfies ModelGeometry;
 };
@@ -178,8 +221,9 @@ const built = new Map<string, ModelGeometry>();
 
 /**
  * The merged geometry of a painted model, with colors baked into its
- * vertices, built once per key and then shared. Cell-filling solids are
- * left out: floors and liquids draw them.
+ * vertices, built once per key and then shared. Its fruit is kept apart, a
+ * geometry for each form, to be drawn at the entity's ripeness. Cell-filling
+ * solids are left out: floors and liquids draw them.
  */
 export const modelGeometry = (model: PaintedModel) => {
   const cached = built.get(model.key);

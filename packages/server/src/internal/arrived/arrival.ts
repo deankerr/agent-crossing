@@ -170,6 +170,7 @@ export const next = (character: Id, event: typeof Event.Event.Type) =>
       entity.id === character
         ? Result.succeed(awaiting(Option.none()))
         : untouched,
+    EntityShaken: () => untouched,
     EntityWalked: ({ entity }) =>
       entity.id === character
         ? Result.succeed(

@@ -38,6 +38,17 @@ export const Place = Schema.Literals(["land", "water"]);
 
 const Marker = Schema.Literal(true);
 
+/**
+ * What an entity grows: the name of a prefab, how many at a time, and how
+ * long they take to grow back after they fall. Any string here, since the
+ * prefabs are defined after the components.
+ */
+export const Bears = Schema.Struct({
+  prefab: Schema.String.check(Schema.isMinLength(1)),
+  count: Schema.Int.check(Schema.isGreaterThan(0)),
+  regrowMs: Schema.Int.check(Schema.isGreaterThan(0)),
+});
+
 /** The shades an entity gives to named parts of its model. */
 export const Colors = Schema.Record(Model.PartName, Palette.Shade);
 
@@ -58,6 +69,12 @@ export const Components = Schema.Struct({
   model: Schema.optionalKey(Model.Model),
   colors: Schema.optionalKey(Colors),
   text: Schema.optionalKey(Text),
+  /** What the entity grows, which falls when it is shaken. */
+  bears: Schema.optionalKey(Bears),
+  /** When the entity was last shaken, in milliseconds since the epoch. Absent if it never was. */
+  shakenAt: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+  ),
   /** Stored by each floor and liquid; no prefab sets it. */
   level: Schema.optionalKey(Level.Level),
 });

@@ -59,6 +59,18 @@ export class NoPath extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("NoPath", { entity: Entity.Id, from: Cell.Cell, to: Cell.Cell }) {}
 
+/** The entity is not on the cell of the one acting on it, nor on one of the four cells beside it. */
+export class OutOfReach extends Schema.TaggedError<
+  OutOfReach,
+  { readonly brand: unique symbol }
+>()("OutOfReach", { entity: Entity.Id, from: Cell.Cell, to: Cell.Cell }) {}
+
+/** The entity bears nothing, so nothing could fall from it. */
+export class BearsNothing extends Schema.TaggedError<
+  BearsNothing,
+  { readonly brand: unique symbol }
+>()("BearsNothing", { entity: Entity.Id }) {}
+
 export const Refusal = Schema.Union([
   NoFloor,
   UnsuitablePlace,
@@ -68,4 +80,6 @@ export const Refusal = Schema.Union([
   AlreadyThere,
   Obstructed,
   NoPath,
+  OutOfReach,
+  BearsNothing,
 ]);

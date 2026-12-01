@@ -21,6 +21,7 @@ export const hints = {
   PlaceEntities: { destructive: false, idempotent: false },
   RemoveEntities: { destructive: true, idempotent: true },
   ScatterEntities: { destructive: false, idempotent: false },
+  ShakeEntity: { destructive: false, idempotent: false },
   WalkEntity: { destructive: false, idempotent: false },
 } satisfies Record<
   Tag,

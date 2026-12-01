@@ -3,14 +3,19 @@ import * as Entity from "@agent-crossing/world/Entity";
 import * as Event from "@agent-crossing/world/Event";
 import * as Walk from "@agent-crossing/world/Walk";
 import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
 import * as Str from "effect/String";
 
 import {
   article,
+  bornOf,
   called,
   cellsWord,
+  counted,
   entitiesWord,
+  joined,
   nounOf,
+  pluralOf,
 } from "./internal/words.ts";
 
 type Present = typeof Entity.Entity.Type;
@@ -73,6 +78,37 @@ const removed = (entities: Entities) => {
     : `Removed ${entitiesWord(entities.length)}`;
 };
 
+const shaken = ({
+  at,
+  by,
+  entity,
+  fell,
+}: typeof Event.Event.cases.EntityShaken.Type) => {
+  const what = `${Str.capitalize(called(by))} shook ${called(entity)}`;
+
+  return Option.match(bornOf(entity), {
+    onNone: () => what,
+    onSome: ({ count, label }) => {
+      if (entity.components.shakenAt !== at) {
+        return `${what}: nothing fell, as its ${pluralOf(label)} are still growing`;
+      }
+
+      const lost = count - fell.length;
+      const was = lost === 1 ? "was" : "were";
+
+      if (fell.length === 0) {
+        return `${what}: ${counted(count, label)} fell, but found no room and ${was} lost`;
+      }
+
+      const landed = `${what}: ${counted(fell.length, label)} fell, at ${joined(Arr.map(fell, ({ cell }) => Cell.format(cell)))}`;
+
+      return lost === 0
+        ? landed
+        : `${landed}; ${lost} more found no room and ${was} lost`;
+    },
+  });
+};
+
 /** One event as a sentence, without its full stop. */
 export const sentence = (event: typeof Event.Event.Type) =>
   Event.Event.match(event, {
@@ -81,6 +117,7 @@ export const sentence = (event: typeof Event.Event.Type) =>
     EntitiesRemoved: ({ entities }) => removed(entities),
     EntityMoved: ({ entity }) =>
       `Moved ${entity.id} to ${Cell.format(entity.cell)}`,
+    EntityShaken: shaken,
     EntityWalked: ({ entity }) =>
       `${Str.capitalize(called(entity))} began walking from ${Cell.format(Arr.headNonEmpty(entity.walk.path))} to ${Cell.format(Walk.destination(entity.walk))}`,
   });

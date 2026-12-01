@@ -48,6 +48,13 @@ export const cellAt = (entity: Present, now: Time) =>
 export const isWalking = (entity: Present, now: Time) =>
   entity.walk !== undefined && Walk.stepsLeft(entity.walk, now) > 0;
 
+/**
+ * The prefab named in a component, such as what an entity bears. The
+ * prefabs and the commands name only prefabs there, so every name is one.
+ */
+export const prefabName = (name: string) =>
+  Option.getOrThrow(Schema.decodeUnknownOption(Prefabs.Name)(name));
+
 type Described = Pick<typeof Entity.Type, "prefab" | "components">;
 
 /**
@@ -89,4 +96,18 @@ export const habitat = (effective: typeof Components.Components.Type) => {
   const places: Habitat = effective.habitat ?? LAND;
 
   return places;
+};
+
+/**
+ * How far what the entity bears has grown back, from 0 just after it was
+ * shaken to 1 when it is ripe; none for an entity that bears nothing.
+ */
+export const ripeness = (entity: Described, now: Time) => {
+  const { bears, shakenAt } = components(entity);
+
+  return Option.map(Option.fromUndefinedOr(bears), ({ regrowMs }) =>
+    shakenAt === undefined
+      ? 1
+      : Math.min(1, Math.max(0, (now - shakenAt) / regrowMs))
+  );
 };

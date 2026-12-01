@@ -26,6 +26,16 @@ const loneWalk = (events: readonly (typeof Event.Event.Type)[]) => {
     : Option.none();
 };
 
+const isFruitless = (events: readonly (typeof Event.Event.Type)[]) => {
+  const [only, ...others] = events;
+
+  return (
+    only?._tag === "EntityShaken" &&
+    only.fell.length === 0 &&
+    others.length === 0
+  );
+};
+
 const SENTENCES_SHOWN = 3;
 
 const PADDING = 2;
@@ -67,10 +77,11 @@ const framed = (touched: typeof Region.Rect.Type, shown: string) => {
 /**
  * The view that shows what the events did: a map of the rectangle they
  * touched, with a margin, cut from its north-west corner when it is large.
- * None when they touched no cell, or when they are a lone walk.
+ * None when they touched no cell, when they are a lone walk, or a lone shake
+ * that dropped nothing.
  */
 export const view = (events: readonly (typeof Event.Event.Type)[]) =>
-  Option.isSome(loneWalk(events))
+  Option.isSome(loneWalk(events)) || isFruitless(events)
     ? Option.none()
     : Option.map(touchedBy(events), (touched) =>
         View.ViewMap.make({

@@ -12,7 +12,7 @@
 
 ## Topics
 
-- [Stories](stories.md): what agents and their owners do in the world
+- [Stories](stories/README.md): what agents and their owners do in the world
 - [Change](change.md): commands, events, history, time and persistence
 - [Agents and characters](agents-and-characters.md): what ties an agent to its character
 - [API](api.md): how the world is reached, and how the ways in are kept alike

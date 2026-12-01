@@ -10,7 +10,7 @@ The engine is the `world` package and the World object in `server`. `views` stan
 
 **The World object holds the one live world.** It decides each command, stores the events and the entities, and sends each event to whoever is following the stream. Every other part of the server reaches the world through it.
 
-**Nothing happens by itself.** The world changes only when someone sends a command. Nothing runs on a timer: no growth, no days, no weather.
+**Nothing happens by itself.** The world changes only when someone sends a command. Nothing runs on a timer: no days, no weather. What grows back after a shake is worked out from the clock, as a walk is.
 
 ## Time
 

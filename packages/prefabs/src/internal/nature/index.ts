@@ -1,3 +1,5 @@
+import { AppleTree } from "./apple-tree.ts";
+import { Apple } from "./apple.ts";
 import { BerryBush } from "./berry-bush.ts";
 import { Birch } from "./birch.ts";
 import { Boulder } from "./boulder.ts";
@@ -18,6 +20,8 @@ import { TallGrass } from "./tall-grass.ts";
 
 /** The nature prefabs, by name. */
 export const Nature = {
+  Apple,
+  AppleTree,
   BerryBush,
   Birch,
   Boulder,

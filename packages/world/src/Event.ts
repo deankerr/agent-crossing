@@ -28,6 +28,13 @@ export const Event = Schema.TaggedUnion({
   EntityMoved: { ...edit, entity: Entity.Entity, from: Cell.Cell },
   /** The entity as it is afterwards, kept at the end of its walk; the walk's path begins where it was. */
   EntityWalked: { ...edit, entity: Entity.Walking },
+  /** The entity shaken as it is afterwards, the entity that shook it, and the new entities that fell from it, if any. */
+  EntityShaken: {
+    ...edit,
+    by: Entity.Entity,
+    entity: Entity.Entity,
+    fell: Schema.Array(Entity.Entity),
+  },
   /** The entities as they were. */
   EntitiesRemoved: { ...edit, entities: upToLimit(Entity.Entity) },
 });
@@ -45,6 +52,10 @@ export const cells = (event: typeof Event.Type) => {
     EntitiesPlaced: cellsOf,
     EntitiesRemoved: cellsOf,
     EntityMoved: ({ entity, from }) => [entity.cell, from],
+    EntityShaken: ({ entity, fell }) => [
+      entity.cell,
+      ...cellsOf({ entities: fell }),
+    ],
     EntityWalked: ({ entity }) => entity.walk.path,
   });
 

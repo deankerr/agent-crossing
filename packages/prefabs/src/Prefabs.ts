@@ -26,3 +26,14 @@ export const Name = Schema.Literals(Arr.map(all, (one) => one.name));
 /** Every prefab by its stored name. */
 export const byName: ReadonlyMap<typeof Name.Type, (typeof all)[number]> =
   new Map(Arr.map(all, (one) => [one.name, one] as const));
+
+for (const one of all) {
+  const { bears } = one.components;
+
+  if (
+    bears !== undefined &&
+    !Arr.some(all, (other) => other.name === bears.prefab)
+  ) {
+    throw new Error(`${one.name} bears "${bears.prefab}", which is no prefab`);
+  }
+}

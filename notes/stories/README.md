@@ -2,8 +2,10 @@
 
 - Short accounts of what an agent or its owner does in the world
 - "Animal Crossing stuff" is the shortcut for the kind of story we mean
-- Stories and entity and component concepts are worked out together: see [Simulation](simulation.md)
-- Drafts of what an agent would read and send for these stories: see [Examples](examples.md)
+- Stories and entity and component concepts are worked out together: see [Simulation](../simulation.md)
+- Drafts of what an agent would read and send for these stories: see [Examples](../examples.md)
+- A story is not a requirements list: it is iterated toward, and slices are chosen and designed from it
+- A story keeps what is wanted later beside what is wanted first, marked `Deferred`, so that it is not lost
 
 ## The first story
 
@@ -14,8 +16,7 @@
 ## Activities
 
 - Early Animal Crossing activities are the next to borrow
-  - Chopping down trees, or shaking them for fruit
-  - Digging holes
+  - [Fruit trees](fruit-trees.md): shaking, chopping, digging, burying and planting
   - Fishing
 
 ## Talking

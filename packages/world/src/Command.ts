@@ -19,9 +19,20 @@ const Prefab = Prefabs.Name.annotate({
   description: "The name of a prefab.",
 });
 
-const Own = Components.Components.annotate({
+const isPrefab = Schema.is(Prefabs.Name);
+
+const Bag = Components.Components.check(
+  Schema.makeFilter(
+    ({ bears }) =>
+      bears === undefined ||
+      isPrefab(bears.prefab) ||
+      `bears names "${bears.prefab}", which is not a prefab`
+  )
+);
+
+const Own = Bag.annotate({
   description:
-    'Components that differ from the prefab\'s, for example {"text":"Welcome to the glade"} for a sign or {"colors":{"body":"blue"}} for a block. Keys: label ({noun, plural?, glyph}), layer ("floor", "liquid", "cover" or "object"), habitat (["land"], ["water"] or both), obstacle (true), character (true), name, model, colors ({part: shade}), text, level.',
+    'Components that differ from the prefab\'s, for example {"text":"Welcome to the glade"} for a sign or {"colors":{"body":"blue"}} for a block. Keys: label ({noun, plural?, glyph}), layer ("floor", "liquid", "cover" or "object"), habitat (["land"], ["water"] or both), obstacle (true), character (true), name, model, colors ({part: shade}), text, bears ({prefab, count, regrowMs}), shakenAt (milliseconds since the epoch), level.',
 });
 
 const Seed = Schema.Int.annotate({
@@ -93,7 +104,7 @@ export const WalkEntity = Schema.TaggedStruct("WalkEntity", {
 
 export const ChangeEntity = Schema.TaggedStruct("ChangeEntity", {
   entity: Id,
-  components: Components.Components.annotate({
+  components: Bag.annotate({
     description:
       'The entity\'s own components, replacing those it had; {} resets it to its prefab. Example: {"text":"Gone fishing","colors":{"board":"blue"}}.',
   }),
@@ -138,6 +149,14 @@ export const ClearRegion = Schema.TaggedStruct("ClearRegion", {
     "Removes entities from a region: what stands on the terrain, the entities of one prefab, or everything with the terrain. Entities that may no longer stay where they are go too.",
 });
 
+export const ShakeEntity = Schema.TaggedStruct("ShakeEntity", {
+  by: Id.annotate({ description: "The id of the entity doing the shaking." }),
+  entity: Id.annotate({ description: "The id of the entity to shake." }),
+}).annotate({
+  description:
+    "Shakes an entity that bears something, such as a fruit tree. If what it bears has grown, it all falls into the eight cells around it, each into the next cell where it may be, and what finds no room is lost; it then grows back over time. Shaking it before then is accepted, and nothing falls. Refused if the entity is not on the shaker's cell or one of the four beside it, or bears nothing.",
+});
+
 /** What may be asked of the world. */
 export const Command = Schema.Union([
   PlaceEntities,
@@ -148,6 +167,7 @@ export const Command = Schema.Union([
   ChangeEntity,
   RemoveEntities,
   ClearRegion,
+  ShakeEntity,
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 /**
@@ -175,6 +195,7 @@ export const decide = (
       RemoveEntities: ({ entities }) => Decide.remove(world, entities),
       ScatterEntities: (scattering) =>
         Result.succeed(Decide.scatter(world, edit, scattering)),
+      ShakeEntity: ({ by, entity }) => Decide.shake(world, edit, by, entity),
     });
 
   const decision: Result.Result<

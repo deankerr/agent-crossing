@@ -87,20 +87,25 @@ const drop = (world: World, id: Id) =>
 const putAll = (world: World, entities: Iterable<Present>) =>
   Arr.reduce(Arr.fromIterable(entities), world, put);
 
+const putNew = (world: World, entities: readonly Present[]) =>
+  ({
+    ...putAll(world, entities),
+    spawned: Math.max(
+      world.spawned,
+      ...Arr.map(entities, (placed) => Entity.serial(placed.id))
+    ),
+  }) satisfies World;
+
 /** The only function that modifies a world: the world after the event. */
 export const apply = (world: World, event: typeof Event.Event.Type) => {
   const next: World = Event.Event.match(event, {
     EntitiesChanged: ({ entities }) => putAll(world, entities),
-    EntitiesPlaced: ({ entities }) => ({
-      ...putAll(world, entities),
-      spawned: Math.max(
-        world.spawned,
-        ...Arr.map(entities, (placed) => Entity.serial(placed.id))
-      ),
-    }),
+    EntitiesPlaced: ({ entities }) => putNew(world, entities),
     EntitiesRemoved: ({ entities }) =>
       Arr.reduce(entities, world, (sofar, removed) => drop(sofar, removed.id)),
     EntityMoved: ({ entity: moved }) => put(world, moved),
+    EntityShaken: ({ entity: shaken, fell }) =>
+      putNew(put(world, shaken), fell),
     EntityWalked: ({ entity: walking }) => put(world, walking),
   });
 

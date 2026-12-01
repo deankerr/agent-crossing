@@ -94,12 +94,10 @@ const upserted = (entity: typeof Entity.Entity.Type) =>
 const upsertedAll = (entities: readonly (typeof Entity.Entity.Type)[]) =>
   Effect.forEach(entities, upserted);
 
-const writesOf = (event: typeof Event.Event.Type) =>
-  Event.Event.match(event, {
-    EntitiesChanged: ({ entities }) => upsertedAll(entities),
-    EntitiesPlaced: ({ entities }) =>
-      Effect.map(upsertedAll(entities), (writes) =>
-        Arr.append(writes, {
+const spawnedAll = (entities: readonly (typeof Entity.Entity.Type)[]) =>
+  Effect.map(upsertedAll(entities), (writes) =>
+    Arr.isReadonlyArrayNonEmpty(entities)
+      ? Arr.append(writes, {
           op: "upsert",
           table: "meta",
           values: [
@@ -109,7 +107,13 @@ const writesOf = (event: typeof Event.Event.Type) =>
             ),
           ],
         } satisfies Write)
-      ),
+      : writes
+  );
+
+const writesOf = (event: typeof Event.Event.Type) =>
+  Event.Event.match(event, {
+    EntitiesChanged: ({ entities }) => upsertedAll(entities),
+    EntitiesPlaced: ({ entities }) => spawnedAll(entities),
     EntitiesRemoved: ({ entities }) =>
       Effect.succeed(
         Arr.map(
@@ -123,6 +127,11 @@ const writesOf = (event: typeof Event.Event.Type) =>
         )
       ),
     EntityMoved: ({ entity }) => upsertedAll([entity]),
+    EntityShaken: ({ entity, fell }) =>
+      Effect.map(
+        Effect.all([upsertedAll([entity]), spawnedAll(fell)]),
+        Arr.flatten
+      ),
     EntityWalked: ({ entity }) => upsertedAll([entity]),
   });
 

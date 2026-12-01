@@ -1,7 +1,9 @@
 import type * as Components from "@agent-crossing/definitions/Components";
 import * as Entity from "@agent-crossing/world/Entity";
+import type * as Event from "@agent-crossing/world/Event";
 import * as Region from "@agent-crossing/world/Region";
 import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Str from "effect/String";
 
@@ -19,6 +21,28 @@ export const called = (entity: typeof Entity.Entity.Type) => {
     ? `the ${nounOf(entity)} (${entity.id})`
     : `${name} (${entity.id})`;
 };
+
+/** The label of what an entity bears, and how many at a time; none if it bears nothing. */
+export const bornOf = (entity: Described) =>
+  Option.map(
+    Option.fromUndefinedOr(Entity.components(entity).bears),
+    ({ count, prefab }) => ({
+      count,
+      label: labelOf({ components: {}, prefab: Entity.prefabName(prefab) }),
+    })
+  );
+
+/**
+ * Whether an entity has what it bears at `now`, in a few words: `with 3
+ * apples` when they have grown, `its apples still growing` when not; none if
+ * it bears nothing.
+ */
+export const bearing = (entity: Described, now: typeof Event.Timestamp.Type) =>
+  Option.map(bornOf(entity), ({ count, label }) =>
+    Option.contains(Entity.ripeness(entity, now), 1)
+      ? `with ${counted(count, label)}`
+      : `its ${pluralOf(label)} still growing`
+  );
 
 export const pluralOf = (label: typeof Components.Label.Type) =>
   label.plural ?? `${label.noun}s`;

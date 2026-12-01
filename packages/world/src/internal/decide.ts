@@ -28,6 +28,8 @@ type Happened = typeof Event.Event.Type;
 
 type Bag = typeof Components.Components.Type;
 
+type Prefab = Present["prefab"];
+
 export interface Edit {
   readonly at: typeof Event.Timestamp.Type;
 }
@@ -353,6 +355,95 @@ export const change = (
         Event.Event.cases.EntitiesChanged.make({
           ...edit,
           entities: [{ ...entity, components }],
+        }),
+      ]
+    );
+  });
+
+const isBeside = (a: At, b: At) =>
+  Math.abs(a.x - b.x) + Math.abs(a.y - b.y) <= 1;
+
+const clockwiseAround = ({ x, y }: At) =>
+  Arr.getSomes([
+    Cell.at(x, y - 1),
+    Cell.at(x + 1, y - 1),
+    Cell.at(x + 1, y),
+    Cell.at(x + 1, y + 1),
+    Cell.at(x, y + 1),
+    Cell.at(x - 1, y + 1),
+    Cell.at(x - 1, y),
+    Cell.at(x - 1, y - 1),
+  ]);
+
+const fallen = (
+  world: World.World,
+  edit: Edit,
+  under: At,
+  { count, prefab }: { readonly count: number; readonly prefab: Prefab }
+) => {
+  let working = world;
+  const landed: Present[] = [];
+
+  for (const cell of clockwiseAround(under)) {
+    if (landed.length < count) {
+      const entity = nextEntity(working, { cell, components: {}, prefab });
+
+      if (Result.isSuccess(fitsHere(working, entity))) {
+        working = counted(working, edit, entity);
+        landed.push(entity);
+      }
+    }
+  }
+
+  return landed;
+};
+
+/**
+ * Shakes an entity that bears something, from where the shaker is at
+ * `edit.at`. When what it bears is ripe, it falls and begins to grow back;
+ * otherwise the entity is shaken and nothing falls.
+ */
+export const shake = (world: World.World, edit: Edit, by: Id, id: Id) =>
+  Result.gen(function* () {
+    const shaker = yield* existing(world, by);
+    const shaken = yield* existing(world, id);
+    const from = Entity.cellAt(shaker, edit.at);
+    const to = Entity.cellAt(shaken, edit.at);
+
+    if (!isBeside(from, to)) {
+      return yield* Result.fail(
+        new Refusal.OutOfReach({ entity: id, from, to })
+      );
+    }
+
+    const { bears } = Entity.components(shaken);
+
+    if (bears === undefined) {
+      return yield* Result.fail(new Refusal.BearsNothing({ entity: id }));
+    }
+
+    const ripe = Option.contains(Entity.ripeness(shaken, edit.at), 1);
+
+    const fell = ripe
+      ? fallen(world, edit, to, {
+          count: bears.count,
+          prefab: Entity.prefabName(bears.prefab),
+        })
+      : [];
+
+    return outcome(
+      [],
+      [
+        Event.Event.cases.EntityShaken.make({
+          ...edit,
+          by: shaker,
+          entity: ripe
+            ? {
+                ...shaken,
+                components: { ...shaken.components, shakenAt: edit.at },
+              }
+            : shaken,
+          fell,
         }),
       ]
     );

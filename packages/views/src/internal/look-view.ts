@@ -10,7 +10,7 @@ import * as Order from "effect/Order";
 import * as Str from "effect/String";
 
 import { drawnOf, grid, terrainGlyphs } from "./map-view.ts";
-import { article, called, nounOf, plural } from "./words.ts";
+import { article, bearing, called, nounOf, plural } from "./words.ts";
 
 const REACH = 3;
 
@@ -59,12 +59,24 @@ const whereabouts = (world: World.World, character: Present, now: Time) =>
 export const sightOf = (cell: At) =>
   Region.padded(Region.rect(cell, cell), REACH);
 
-const sight = (world: World.World, character: Present) => {
+const bearingText = (entity: Present, now: Time) =>
+  Option.map(
+    bearing(entity, now),
+    (has) =>
+      `${Str.capitalize(article(nounOf(entity)))} (${entity.id}) at ${Cell.format(entity.cell)}, ${has}.`
+  );
+
+const sight = (world: World.World, character: Present, now: Time) => {
   const others = new Map<string, string>();
   const seen = new Map<string, string>();
+  const bearers: string[] = [];
 
   const glyphAt = (cell: At) => {
     const entities = World.entitiesAt(world, cell);
+
+    bearers.push(
+      ...Arr.getSomes(Arr.map(entities, (entity) => bearingText(entity, now)))
+    );
 
     if (Arr.some(entities, (entity) => entity.id === character.id)) {
       return YOU;
@@ -105,13 +117,19 @@ const sight = (world: World.World, character: Present) => {
     "   "
   );
 
-  return [...rows, "", legend];
+  return [
+    ...rows,
+    "",
+    legend,
+    ...(bearers.length === 0 ? [] : ["", ...bearers]),
+  ];
 };
 
 /**
  * What a character sees around it, in the world as it is at `now`: where it
- * is, a map of the cells up to three away in each direction, and a legend
- * naming the other characters.
+ * is, a map of the cells up to three away in each direction, a legend
+ * naming the other characters, and each entity in sight that bears something,
+ * with its id and whether what it bears has grown.
  */
 export const text = (
   world: World.World,
@@ -129,7 +147,7 @@ export const text = (
         [
           `You are ${called(character)} at ${Cell.format(character.cell)}, ${whereabouts(world, character, now)}.`,
           "",
-          ...sight(world, character),
+          ...sight(world, character, now),
         ],
         "\n"
       );
