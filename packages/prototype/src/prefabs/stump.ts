@@ -1,0 +1,8 @@
+import { Glyph } from "../components/Glyph.ts";
+import { Label } from "../components/Label.ts";
+import * as Prefab from "../Prefab.ts";
+
+export const Stump = Prefab.make("stump", {
+  ...Label.of("tree stump"),
+  ...Glyph.of("U"),
+});
