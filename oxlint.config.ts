@@ -62,6 +62,10 @@ export default defineConfig({
   },
   overrides: [
     {
+      files: ["packages/prototype/**"],
+      rules: { "landmines-style/no-comments": "off" },
+    },
+    {
       files: ["packages/web/**"],
       plugins: react.plugins,
       rules: react.rules,
@@ -120,6 +124,7 @@ export default defineConfig({
         "packages/prefabs/src/*.ts",
         "packages/prototype/src/*.ts",
         "packages/prototype/src/actions/*.ts",
+        "packages/prototype/src/checks/*.ts",
         "packages/prototype/src/components/*.ts",
         "packages/prototype/src/engine/*.ts",
         "packages/prototype/src/primitives/*.ts",

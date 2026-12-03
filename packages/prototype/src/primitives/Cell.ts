@@ -7,12 +7,19 @@ type Spot = typeof Cell.Type;
 
 export const equals = (a: Spot, b: Spot) => a.x === b.x && a.y === b.y;
 
-/** The four cells that share a side with a cell: west, east, north, south. */
-export const beside = (cell: Spot) => [
+/**
+ * The eight cells around a cell, in a fixed order: west, south, north,
+ * north-east, east, south-east, south-west, north-west.
+ */
+export const around = (cell: Spot) => [
   { x: cell.x - 1, y: cell.y },
-  { x: cell.x + 1, y: cell.y },
-  { x: cell.x, y: cell.y - 1 },
   { x: cell.x, y: cell.y + 1 },
+  { x: cell.x, y: cell.y - 1 },
+  { x: cell.x + 1, y: cell.y - 1 },
+  { x: cell.x + 1, y: cell.y },
+  { x: cell.x + 1, y: cell.y + 1 },
+  { x: cell.x - 1, y: cell.y + 1 },
+  { x: cell.x - 1, y: cell.y - 1 },
 ];
 
 /** Whether two cells are the same or touch, corners included. */

@@ -1,11 +1,7 @@
-import * as Arr from "effect/Array";
-import * as Option from "effect/Option";
-import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 import type * as Component from "../primitives/Component.ts";
 import * as Entity from "../primitives/Entity.ts";
-import * as Schedule from "./Schedule.ts";
 
 export const World = Schema.Struct({
   entities: Schema.Record(Entity.Id, Entity.Entity),
@@ -14,8 +10,6 @@ export const World = Schema.Struct({
     Schema.String,
     Schema.Record(Schema.String, Schema.Unknown)
   ),
-  schedule: Schema.Array(Schedule.Entry),
-  tick: Schema.Finite,
 });
 
 type State = typeof World.Type;
@@ -24,7 +18,7 @@ type State = typeof World.Type;
 export const read = <Value extends Schema.Top>(
   world: State,
   entity: typeof Entity.Entity.Type,
-  component: ReturnType<typeof Component.make<Value>>
+  component: ReturnType<typeof Component.make<string, Value>>
 ) => {
   const value =
     entity.components[component.name] ??
@@ -33,28 +27,21 @@ export const read = <Value extends Schema.Top>(
   return component.is(value) ? value : undefined;
 };
 
-/** An entity anywhere in the world, out in it or in an inventory, by id. */
-export const locate = (world: State, id: string) =>
-  world.entities[id] ??
-  Option.getOrUndefined(
-    Arr.findFirst(
-      Arr.flatMap(Record.values(world.entities), (entity) => entity.inventory),
-      (held) => held.id === id
-    )
-  );
+/**
+ * Every component of an entity in one record, its own over its prefab's,
+ * with its id beside them.
+ */
+export const view = (world: State, id: string) => {
+  const entity = world.entities[id];
 
-/** An entity out in the world, by id. */
-export const find = (world: State, id: string | undefined) =>
-  id === undefined ? undefined : world.entities[id];
+  return entity === undefined
+    ? undefined
+    : { ...world.prefabs[entity.prefab], ...entity.components, id };
+};
 
-/** An entity as its prefab alone would make it. */
-export const blank = (id: string, prefab: string) => ({
-  components: {},
-  id,
-  inventory: [],
-  prefab,
-});
-
-/** The ids the next `count` new entities will get. */
-export const nextIds = (world: State, count: number) =>
-  Arr.makeBy(count, (index) => `e${world.nextId + index}`);
+/**
+ * The id a new entity of a prefab will get: the next one, or one further
+ * along when several are made at once.
+ */
+export const newId = (world: State, prefab: string, offset = 0) =>
+  `${prefab}-${world.nextId + offset}`;

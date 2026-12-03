@@ -1,10 +1,10 @@
 # prototype
 
-A throwaway prototype of the theory in `notes/theory/`. It is not the engine, reads nothing from the other packages, and depends on `effect` alone.
+A throwaway prototype of how a change spreads through the world. It is not the engine and reads nothing from the other packages.
 
 It asks one question:
 
-> Do actions, components, prefabs and events, each with one home, describe what happens in the world without the pieces spreading out?
+> Can one action from outside, and checks the world runs for itself wherever a cell has changed, describe a chain of events without any piece knowing the pieces after it?
 
 ## Run
 
@@ -12,12 +12,14 @@ It asks one question:
 pnpm proto
 ```
 
-It runs `scripts/scenario.ts` and prints the outcome.
+It runs `scripts/run.ts`, which makes a simulation, has Luna chop the apple tree once, and writes what happened to `out/chop.json`.
 
 ## Shape
 
-- `src/` holds the engine's own nouns, which name no action, component or prefab: `Entity`, `Component`, `Prefab`, `Event`, `Action`, `World`
-- `src/components/`, `src/prefabs/` and `src/actions/` hold one file to each component, prefab and action
-- An action reads the components it cares about and returns an outcome: events in order, or a refusal. It changes nothing
-- `World.apply` is the one way a world changes, for the world and for a spectator's copy alike
-- So far there is one action, `Shake`, and the script runs it once on a world written by hand
+- `src/Simulation.ts` is the only module a script reads. It holds the world, which starts with Luna, an apple tree with one hit point left, and water
+- `src/primitives/` holds what the rest is made of: `Cell`, `Component`, `Entity`, `Prefab`
+- `src/engine/` names no action, check, component or prefab but `Where`
+- `src/components/`, `src/prefabs/`, `src/actions/` and `src/checks/` hold one file to each, and `src/Catalog.ts` lists them
+- An action is asked for from outside. A check is run by the world at every cell an event touched. Both are given the entities that play their roles, already read as the components the roles ask for, and both say what happened without changing anything
+- An event is its changes, which any view can show alone, and a verb that says what sort of thing happened
+- `Settle` applies an event, runs the checks, and settles what they say happened, each event with all that follows from it before the next. It keeps a receipt for every check it ran, those that found nothing included

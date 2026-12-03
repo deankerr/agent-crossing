@@ -1,34 +1,28 @@
-import * as Schema from "effect/Schema";
+import * as Option from "effect/Option";
+import type * as Schema from "effect/Schema";
 
-import * as Cell from "../primitives/Cell.ts";
-import * as Entity from "../primitives/Entity.ts";
+import * as Cast from "./Cast.ts";
 import type * as Event from "./Event.ts";
 import type * as World from "./World.ts";
 
-/**
- * What an action is given: who does it, what it is done to, and a cell or a
- * prefab where the action needs one. Entities are named by id, so that an
- * input can be stored in the schedule.
- */
-export const Input = Schema.Struct({
-  cell: Schema.optionalKey(Cell.Cell),
-  name: Schema.optionalKey(Schema.String),
-  prefab: Schema.optionalKey(Schema.String),
-  subject: Schema.optionalKey(Entity.Id),
-  target: Schema.optionalKey(Entity.Id),
-});
+type State = typeof World.World.Type;
 
 /**
- * Something that can be asked for. An action reads the components it cares
- * about and says what happened: it changes nothing itself. Each action has a
- * file of its own under `actions/`, and none is named here.
+ * Something that is asked for from outside the world. The input names an
+ * entity for each of the action's roles. The action is given them with the
+ * components its roles ask for, and says what happened or why it refuses: it
+ * changes nothing itself. Each action has a file of its own under `actions/`,
+ * and none is named here.
  */
-export const make = (
+export const make = <Parsed>(
   name: string,
-  run: (
-    world: typeof World.World.Type,
-    input: typeof Input.Type
-  ) => typeof Event.Outcome.Type
-) => ({ name, run });
-
-export const missing = { refused: "no such entity" } as const;
+  roles: Schema.ConstraintDecoder<Parsed>,
+  run: (world: State, cast: Parsed) => typeof Event.Outcome.Type
+) => ({
+  name,
+  run: (world: State, input: typeof Cast.Ids.Type) =>
+    Option.match(Cast.parse(world, roles, input), {
+      onNone: () => ({ refused: "nothing named can do this" }),
+      onSome: (cast) => run(world, cast),
+    }),
+});

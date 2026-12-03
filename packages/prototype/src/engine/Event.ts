@@ -1,13 +1,11 @@
 import * as Schema from "effect/Schema";
 
 import * as Entity from "../primitives/Entity.ts";
-import * as Schedule from "./Schedule.ts";
 
 /**
- * The things an event can do to the world: set or remove a component, create
- * an entity, move one into or out of an inventory, and schedule an action. Nothing deletes an
- * entity. A new entity, and one that has left an inventory, is nowhere until
- * it is given a cell or put in an inventory.
+ * The things an event can do to the world: set a component, remove one, or
+ * create an entity. Nothing deletes an entity: one whose cell is removed is
+ * nowhere.
  */
 export const Change = Schema.Union([
   Schema.Struct({
@@ -17,25 +15,21 @@ export const Change = Schema.Union([
   }),
   Schema.Struct({ entity: Entity.Id, remove: Schema.String }),
   Schema.Struct({ create: Schema.String, entity: Entity.Id }),
-  Schema.Struct({ entity: Entity.Id, into: Entity.Id }),
-  Schema.Struct({ entity: Entity.Id, outOf: Entity.Id }),
-  Schema.Struct({ schedule: Schedule.Entry }),
 ]);
 
 /**
- * One sentence, and the changes it makes. The subject and objects are
- * carried as they were before the event, and `detail` is any words the
- * action adds to the end: "to 6,9". An event may change nothing.
+ * One thing that happened. The changes are the fact, and any view can show
+ * them alone. The verb, with who did it and to what, says what sort of thing
+ * it was, for a view that knows the verb. An event may change nothing.
  */
 export const Event = Schema.Struct({
   changes: Schema.Array(Change),
-  detail: Schema.optionalKey(Schema.String),
-  objects: Schema.Array(Entity.Entity),
-  subject: Schema.optionalKey(Entity.Entity),
+  objects: Schema.Array(Entity.Id),
+  subject: Entity.Id,
   verb: Schema.String,
 });
 
-/** Everything one action did, in order, or why it did nothing. */
+/** What an action did, in order, or why it did nothing. */
 export const Outcome = Schema.Union([
   Schema.Struct({ events: Schema.Array(Event) }),
   Schema.Struct({ refused: Schema.String }),

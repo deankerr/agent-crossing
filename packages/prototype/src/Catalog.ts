@@ -1,15 +1,6 @@
-import { Move } from "./actions/Move.ts";
-import { Place } from "./actions/Place.ts";
-import { Produce } from "./actions/Produce.ts";
-import { Shake } from "./actions/Shake.ts";
-import { Wait } from "./actions/Wait.ts";
-import { Glyph } from "./components/Glyph.ts";
-import { Label } from "./components/Label.ts";
-import { Name } from "./components/Name.ts";
-import { Produces } from "./components/Produces.ts";
-import { Producing } from "./components/Producing.ts";
-import { Sheds } from "./components/Sheds.ts";
-import { Where } from "./components/Where.ts";
+import { Chop } from "./actions/Chop.ts";
+import { Fell } from "./checks/Fell.ts";
+import { Sink } from "./checks/Sink.ts";
 import { Acorn } from "./prefabs/acorn.ts";
 import { AppleTree } from "./prefabs/apple-tree.ts";
 import { Apple } from "./prefabs/apple.ts";
@@ -19,32 +10,20 @@ import { Berry } from "./prefabs/berry.ts";
 import { Campfire } from "./prefabs/campfire.ts";
 import { Character } from "./prefabs/character.ts";
 import { Flame } from "./prefabs/flame.ts";
+import { Log } from "./prefabs/log.ts";
 import { Oak } from "./prefabs/oak.ts";
 import { Rock } from "./prefabs/rock.ts";
 import { Shovel } from "./prefabs/shovel.ts";
 import { Sign } from "./prefabs/sign.ts";
 import { Stump } from "./prefabs/stump.ts";
 import { TallGrass } from "./prefabs/tall-grass.ts";
+import { Water } from "./prefabs/water.ts";
 
 /** Every action, by the name it is asked for. */
-export const actions = {
-  move: Move,
-  place: Place,
-  produce: Produce,
-  shake: Shake,
-  wait: Wait,
-};
+export const actions = { chop: Chop };
 
-/** Every component, in the order an entity's are described. */
-export const components = [
-  Name,
-  Where,
-  Producing,
-  Label,
-  Glyph,
-  Produces,
-  Sheds,
-];
+/** Every check, in the order they are run at a cell. */
+export const checks = [Fell, Sink];
 
 /** Every prefab. */
 export const prefabs = [
@@ -57,10 +36,12 @@ export const prefabs = [
   Campfire,
   Character,
   Flame,
+  Log,
   Oak,
   Rock,
   Shovel,
   Sign,
   Stump,
   TallGrass,
+  Water,
 ];

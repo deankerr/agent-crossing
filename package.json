@@ -15,7 +15,7 @@
     "pi": "pnpm --silent --filter @agent-crossing/pi pi",
     "plan:persistent": "alchemy plan --stage persistent",
     "prepare": "effect-tsgo patch --typescript --oxlint",
-    "proto": "pnpm --silent --filter @agent-crossing/prototype scenario",
+    "proto": "pnpm --silent --filter @agent-crossing/prototype start",
     "test": "pnpm --recursive --if-present test"
   },
   "devDependencies": {

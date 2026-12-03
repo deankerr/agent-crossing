@@ -6,12 +6,13 @@
   "type": "module",
   "sideEffects": false,
   "scripts": {
-    "scenario": "bun scripts/scenario.ts"
+    "start": "bun scripts/run.ts"
   },
   "dependencies": {
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@effect/platform-bun": "catalog:",
     "@types/node": "catalog:"
   }
 }
