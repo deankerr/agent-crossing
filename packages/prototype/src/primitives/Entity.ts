@@ -8,7 +8,7 @@ export const Id = Schema.String;
  * prefab.
  */
 export const Entity = Schema.Struct({
-  components: Schema.Record(Schema.String, Schema.Unknown),
+  components: Schema.Record(Schema.String, Schema.Json),
   id: Id,
   prefab: Schema.String,
 });

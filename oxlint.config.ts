@@ -63,7 +63,10 @@ export default defineConfig({
   overrides: [
     {
       files: ["packages/prototype/**"],
-      rules: { "landmines-style/no-comments": "off" },
+      rules: {
+        "landmines-style/no-comments": "off",
+        "unicorn/filename-case": "off",
+      },
     },
     {
       files: ["packages/web/**"],
@@ -122,13 +125,6 @@ export default defineConfig({
         "packages/generator/src/*.ts",
         "packages/mcp-events/src/*.ts",
         "packages/prefabs/src/*.ts",
-        "packages/prototype/src/*.ts",
-        "packages/prototype/src/actions/*.ts",
-        "packages/prototype/src/causes/*.ts",
-        "packages/prototype/src/effects/*.ts",
-        "packages/prototype/src/components/*.ts",
-        "packages/prototype/src/engine/*.ts",
-        "packages/prototype/src/primitives/*.ts",
         "packages/server/src/*.ts",
         "packages/views/src/*.ts",
         "packages/world/src/*.ts",

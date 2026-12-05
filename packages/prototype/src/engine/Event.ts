@@ -1,34 +1,52 @@
+import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 
-import * as Cast from "./Cast.ts";
-import * as Change from "./Change.ts";
-import * as Send from "./Send.ts";
-import * as SimAction from "./SimAction.ts";
+import { Where } from "../components/Where.ts";
+import type * as Component from "../primitives/Component.ts";
+import * as Entity from "../primitives/Entity.ts";
+import * as Command from "./Command.ts";
+import * as World from "./World.ts";
 
 /**
- * One effect that happened: the cause that gave it, with its full cast,
- * the effect with its cast and data, the changes it made, and the numbers
- * of the actions it queued. An effect with no cause is a refusal, given
- * when the doer of an action lacked what it needs.
+ * One piece of component state that took part in a command: the value it
+ * had (`null` when not set) and, only when it was changed, the value it
+ * became (`null` when unset).
+ */
+export const Involved = Schema.Struct({
+  became: Schema.optionalKey(Schema.Json),
+  component: Schema.String,
+  entityId: Entity.Id,
+  found: Schema.Json,
+});
+
+/**
+ * What one command gave: an id that never repeats, the command, the state
+ * that took part, and the action's own working, for developers only.
  */
 export const Event = Schema.Struct({
-  cause: Schema.optionalKey(
-    Schema.Struct({ cast: Cast.Ids, name: Schema.String })
-  ),
-  changes: Schema.Array(Change.Change),
-  effect: Schema.Struct({
-    cast: Cast.Ids,
-    data: Send.Data,
-    name: Schema.String,
-  }),
-  sends: Schema.Array(Schema.Finite),
+  command: Command.Command,
+  debug: Schema.Json,
+  id: Schema.Finite,
+  involved: Schema.Array(Involved),
 });
 
-/**
- * An action as it was performed, with every event it gave, in order. None
- * means nothing happened.
- */
-export const Performed = Schema.Struct({
-  ...SimAction.Action.fields,
-  events: Schema.Array(Event),
+/** An entry for a component an action read and left alone. */
+export const found = <
+  Value extends Schema.Top & { readonly Type: Schema.Json },
+>(
+  world: typeof World.World.Type,
+  entity: typeof Entity.Entity.Type,
+  component: ReturnType<typeof Component.make<string, Value>>
+) => ({
+  component: component.name,
+  entityId: entity.id,
+  found: World.read(world, entity, component) ?? null,
 });
+
+/** Each entity whose `where` an event changed, and the cell it came to. */
+export const arrivals = (event: typeof Event.Type) =>
+  Arr.flatMap(event.involved, (entry) =>
+    entry.component === Where.name && Where.is(entry.became)
+      ? [{ cell: entry.became, entityId: entry.entityId }]
+      : []
+  );

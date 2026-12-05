@@ -1,69 +1,41 @@
 import * as Arr from "effect/Array";
+import { constVoid } from "effect/Function";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
-import * as Result from "effect/Result";
-import type * as Types from "effect/Types";
 
 import * as Catalog from "./Catalog.ts";
-import { Name } from "./components/Name.ts";
+import { IsInWorld } from "./components/IsInWorld.ts";
+import type * as Command from "./engine/Command.ts";
+import type * as Context from "./engine/Context.ts";
 import type * as Event from "./engine/Event.ts";
-import * as Input from "./engine/Input.ts";
-import * as Perform from "./engine/Perform.ts";
 import * as Queue from "./engine/Queue.ts";
-import type * as Send from "./engine/Send.ts";
-import type * as SimAction from "./engine/SimAction.ts";
 import * as World from "./engine/World.ts";
 
 type State = typeof World.World.Type;
 
-type Performed = typeof Event.Performed.Type;
+type Order = typeof Command.Command.Type;
 
-type Target = typeof Send.Target.Type;
+type Involved = typeof Event.Involved.Type;
 
-type Data = typeof Send.Data.Type;
-
-// An input from its parts, leaving out those not given.
-const input = (
-  subject: string | undefined,
-  action: string,
-  target: Target | undefined,
-  data: Data | undefined
-) => {
-  const made: Types.Mutable<typeof Input.Input.Type> = { action };
-
-  if (subject !== undefined) {
-    made.subject = subject;
-  }
-
-  if (target !== undefined) {
-    made.target = target;
-  }
-
-  if (data !== undefined) {
-    made.data = data;
-  }
-
-  return made;
-};
+// The action a command names, or an exception when there is none.
+const actionOf = (name: string) =>
+  Option.getOrThrowWith(
+    Arr.findFirst(Record.toEntries(Catalog.actions), ([key]) => key === name),
+    () => new Error(`There is no action ${name}.`)
+  )[1];
 
 /**
- * A simulation: one world, and the only way in to it. It starts empty.
- * Everything it takes and gives back is plain data that could cross a wire.
+ * A simulation: one world, which starts empty, a queue of commands, and the
+ * record of every event so far. The queue and the record last across calls.
  *
- * Each way of sending one action resolves it against the world, or fails
- * with the reason it cannot, and then performs it and everything it sets
- * off, one at a time, until the queue is empty: always the waiting action of
- * the lowest sequence, and of those the first to arrive. It gives back every
- * action performed, in order, with its events.
- *
- * - `sendAs` sends an action done by an entity, `sendAsLuna` by the entity
- *   named Luna, and `sendAsAnon` by nobody
- * - `edit` sends an action by nobody and performs it alone: what it would
- *   set off is dropped, so a world can be built without anything happening
- * - `look` gives every entity as it is now, with all of its components
+ * `create` builds the world directly. No entity is ever deleted: one that
+ * leaves the world loses `isInWorld` and keeps the rest. `send` puts a
+ * command on the queue, with an id, runs the loop until the queue is empty,
+ * and gives back the id. `events` gives the record and `world` the world as
+ * it is now.
  */
 export const make = () => {
-  const empty: State = {
+  let world: State = {
     entities: {},
     nextId: 1,
     prefabs: Record.fromEntries(
@@ -71,76 +43,184 @@ export const make = () => {
     ),
   };
 
-  let state = { number: 1, sequence: 0, world: empty };
+  let queue: readonly Order[] = Queue.empty;
+  const record: (typeof Event.Event.Type)[] = [];
 
-  // Performs actions from the queue until it is empty.
-  const run = (first: typeof SimAction.Action.Type, queues: boolean) => {
-    let { number, sequence, world } = state;
+  // The ids the next command and the next event will get. Both count from 1
+  // and never repeat.
+  let nextCommand = 1;
+  let nextEvent = 1;
 
-    let waiting = Queue.enqueue(Queue.empty, first);
+  const current = () => world;
 
-    const performed: Performed[] = [];
-
-    for (
-      let next = Queue.take(waiting);
-      Option.isSome(next);
-      next = Queue.take(waiting)
-    ) {
-      const [action, rest] = next.value;
-
-      const done = Perform.perform(
-        Catalog,
-        world,
-        action,
-        Math.max(number, action.number + 1),
-        queues
-      );
-
-      ({ next: number, world } = done);
-      sequence = Math.max(sequence, action.sequence + 1);
-      waiting = Arr.reduce(done.queued, rest, Queue.enqueue);
-      performed.push({ ...action, events: done.events });
-    }
-
-    state = { number, sequence, world };
-
-    return performed;
+  const replace = (entity: State["entities"][string]) => {
+    world = {
+      ...world,
+      entities: { ...world.entities, [entity.id]: entity },
+    };
   };
 
-  const send = (asked: typeof Input.Input.Type, queues: boolean) =>
-    Result.map(
-      Input.resolve(Catalog.actions, state.world, asked, {
-        number: state.number,
-        sequence: state.sequence,
-      }),
-      (action) => run(action, queues)
+  // The engine's own operations, each telling `report` what it changed.
+  const operations = (report: (change: Involved) => void) => {
+    const create: Context.Context["create"] = (prefab, components) => {
+      if (world.prefabs[prefab] === undefined) {
+        throw new Error(`There is no prefab ${prefab}.`);
+      }
+
+      const id = World.newId(world, prefab);
+      const own = { ...components, ...IsInWorld.of(true) };
+
+      replace({ components: own, id, prefab });
+      world = { ...world, nextId: world.nextId + 1 };
+
+      for (const [component, became] of Record.toEntries(own)) {
+        report({ became, component, entityId: id, found: null });
+      }
+
+      return id;
+    };
+
+    const set: Context.Context["set"] = (id, component, value) => {
+      const entity = World.known(world, id);
+
+      report({
+        became: value,
+        component: component.name,
+        entityId: id,
+        found: World.read(world, entity, component) ?? null,
+      });
+
+      replace({
+        ...entity,
+        components: { ...entity.components, ...component.of(value) },
+      });
+    };
+
+    const unset: Context.Context["unset"] = (id, component) => {
+      const entity = World.known(world, id);
+
+      report({
+        became: null,
+        component: component.name,
+        entityId: id,
+        found: World.read(world, entity, component) ?? null,
+      });
+
+      replace({
+        ...entity,
+        components: Record.remove(entity.components, component.name),
+      });
+    };
+
+    return { create, set, unset };
+  };
+
+  // Changes made outside an action are not recorded.
+  const direct = operations(constVoid);
+
+  // Puts a request on the queue as a command with a new id, and gives the id.
+  const accept = (request: typeof Command.Request.Type) => {
+    const id = nextCommand;
+
+    nextCommand += 1;
+    queue = Queue.enqueue(queue, { ...request, id });
+
+    return id;
+  };
+
+  // What actions and systems are given to enqueue with. The loop that is
+  // already running takes the command in its turn.
+  const enqueue: Context.Context["enqueue"] = (request) => {
+    accept(request);
+  };
+
+  const forSystems: Context.Context = {
+    ...direct,
+    enqueue,
+    world: current,
+  };
+
+  // One command carried out: its action is called, with each change it makes
+  // recorded, and the event that gives is assembled.
+  const carryOut = (command: Order) => {
+    const changes: Involved[] = [];
+
+    const answer = actionOf(command.action)(
+      {
+        ...operations((change) => {
+          changes.push(change);
+        }),
+        enqueue,
+        world: current,
+      },
+      command
     );
 
-  const luna = () =>
-    Arr.findFirst(
-      Record.values(state.world.entities),
-      (entity) => World.read(state.world, entity, Name) === "Luna"
-    );
+    const id = nextEvent;
+
+    nextEvent += 1;
+
+    return {
+      command,
+      debug: answer.debug,
+      id,
+      involved: [...changes, ...answer.involved],
+    };
+  };
+
+  // Every system, once for every entity in the world that has its component,
+  // as the world is after the event.
+  const notify = (event: typeof Event.Event.Type) => {
+    const now = world;
+
+    for (const system of Catalog.systems) {
+      for (const entity of Record.values(now.entities)) {
+        if (
+          World.isIn(now, entity) &&
+          World.read(now, entity, system.component) !== undefined
+        ) {
+          system.run(forSystems, { entityId: entity.id, event });
+        }
+      }
+    }
+  };
+
+  /**
+   * The core loop: take the next command off the queue, carry it out, add
+   * its event to the record and notify the systems, until the queue is empty.
+   * A throw leaves the commands after the thrown one on the queue.
+   */
+  const run = () => {
+    for (
+      let next = Queue.take(queue);
+      Option.isSome(next);
+      next = Queue.take(queue)
+    ) {
+      const [command, rest] = next.value;
+
+      queue = rest;
+
+      const event = carryOut(command);
+
+      record.push(event);
+      notify(event);
+    }
+  };
+
+  // A command from outside: it joins the queue, and the loop runs until the
+  // queue is empty again. Gives the command's id.
+  const send = (request: typeof Command.Request.Type) => {
+    const id = accept(request);
+
+    run();
+
+    return id;
+  };
 
   return {
-    edit: (action: string, target?: Target, data?: Data) =>
-      send(input(undefined, action, target, data), false),
-
-    look: () =>
-      Arr.map(Record.keys(state.world.entities), (id) =>
-        World.view(state.world, id)
-      ),
-
-    sendAs: (subject: string, action: string, target?: Target, data?: Data) =>
-      send(input(subject, action, target, data), true),
-
-    sendAsAnon: (action: string, target?: Target, data?: Data) =>
-      send(input(undefined, action, target, data), true),
-
-    sendAsLuna: (action: string, target?: Target, data?: Data) =>
-      Option.match(luna(), {
-        onNone: () => Result.fail(new Input.UnknownEntity({ entity: "Luna" })),
-        onSome: (entity) => send(input(entity.id, action, target, data), true),
-      }),
+    create: direct.create,
+    events: () => Arr.copy(record),
+    send,
+    world: current,
   };
 };
