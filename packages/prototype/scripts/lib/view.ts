@@ -52,9 +52,7 @@ export const event = (happened: typeof Event.Event.Type) => {
  * component, its own over its prefab's.
  */
 export const world = (state: typeof World.World.Type) =>
-  Arr.map(Record.values(state.entities), (entity) => {
-    const { id, prefab, ...components } = World.view(state, entity);
-
+  Arr.map(World.view(state), ({ id, prefab, ...components }) => {
     const fields = Arr.map(
       Record.toEntries<string, Schema.Json>(components),
       ([key, value]) => `${key}: ${short(value)}`

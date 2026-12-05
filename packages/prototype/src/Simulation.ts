@@ -4,14 +4,10 @@ import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 
 import * as Catalog from "./Catalog.ts";
-import { IsInWorld } from "./components/IsInWorld.ts";
 import type * as Command from "./engine/Command.ts";
 import type * as Context from "./engine/Context.ts";
 import type * as Event from "./engine/Event.ts";
-import * as Queue from "./engine/Queue.ts";
 import * as World from "./engine/World.ts";
-
-type State = typeof World.World.Type;
 
 type Order = typeof Command.Command.Type;
 
@@ -35,15 +31,8 @@ const actionOf = (name: string) =>
  * it is now.
  */
 export const make = () => {
-  let world: State = {
-    entities: {},
-    nextId: 1,
-    prefabs: Record.fromEntries(
-      Arr.map(Catalog.prefabs, (prefab) => [prefab.name, prefab.components])
-    ),
-  };
-
-  let queue: readonly Order[] = Queue.empty;
+  let world = World.make(Catalog.prefabs);
+  let queue: readonly Order[] = [];
   const record: (typeof Event.Event.Type)[] = [];
 
   // The ids the next command and the next event will get. Both count from 1
@@ -51,108 +40,67 @@ export const make = () => {
   let nextCommand = 1;
   let nextEvent = 1;
 
-  const current = () => world;
-
-  const replace = (entity: State["entities"][string]) => {
-    world = {
-      ...world,
-      entities: { ...world.entities, [entity.id]: entity },
-    };
-  };
-
-  // The engine's own operations, each telling `report` what it changed.
-  const operations = (report: (change: Involved) => void) => {
+  // The world's changes, each telling `report` what it changed.
+  const changes = (report: (change: Involved) => void) => {
     const create: Context.Context["create"] = (prefab, components) => {
-      if (world.prefabs[prefab] === undefined) {
-        throw new Error(`There is no prefab ${prefab}.`);
-      }
+      const made = World.create(world, prefab, components);
+      const { id } = made;
 
-      const id = World.newId(world, prefab);
-      const own = { ...components, ...IsInWorld.of(true) };
+      ({ world } = made);
 
-      replace({ components: own, id, prefab });
-      world = { ...world, nextId: world.nextId + 1 };
-
-      for (const [component, became] of Record.toEntries(own)) {
+      for (const [component, became] of Record.toEntries(made.components)) {
         report({ became, component, entityId: id, found: null });
       }
 
       return id;
     };
 
-    const set: Context.Context["set"] = (id, component, value) => {
-      const entity = World.known(world, id);
-
-      report({
-        became: value,
-        component: component.name,
-        entityId: id,
-        found: World.read(world, entity, component) ?? null,
-      });
-
-      replace({
-        ...entity,
-        components: { ...entity.components, ...component.of(value) },
-      });
+    const set: Context.Context["set"] = (entityId, component, value) => {
+      report({ ...World.read(world, entityId, component), became: value });
+      world = World.set(world, entityId, component, value);
     };
 
-    const unset: Context.Context["unset"] = (id, component) => {
-      const entity = World.known(world, id);
-
-      report({
-        became: null,
-        component: component.name,
-        entityId: id,
-        found: World.read(world, entity, component) ?? null,
-      });
-
-      replace({
-        ...entity,
-        components: Record.remove(entity.components, component.name),
-      });
+    const unset: Context.Context["unset"] = (entityId, component) => {
+      report({ ...World.read(world, entityId, component), became: null });
+      world = World.unset(world, entityId, component);
     };
 
     return { create, set, unset };
   };
-
-  // Changes made outside an action are not recorded.
-  const direct = operations(constVoid);
 
   // Puts a request on the queue as a command with a new id, and gives the id.
   const accept = (request: typeof Command.Request.Type) => {
     const id = nextCommand;
 
     nextCommand += 1;
-    queue = Queue.enqueue(queue, { ...request, id });
+    queue = [...queue, { ...request, id }];
 
     return id;
   };
 
-  // What actions and systems are given to enqueue with. The loop that is
-  // already running takes the command in its turn.
-  const enqueue: Context.Context["enqueue"] = (request) => {
-    accept(request);
-  };
+  // The context, with changes reported to `report`.
+  const context = (report: (change: Involved) => void) =>
+    ({
+      ...changes(report),
+      enqueue: (request) => {
+        accept(request);
+      },
+      having: (component) => World.having(world, component),
+      read: (entityId, component) => World.read(world, entityId, component),
+    }) satisfies Context.Context;
 
-  const forSystems: Context.Context = {
-    ...direct,
-    enqueue,
-    world: current,
-  };
+  // Changes made outside an action are not recorded.
+  const direct = context(constVoid);
 
   // One command carried out: its action is called, with each change it makes
   // recorded, and the event that gives is assembled.
   const carryOut = (command: Order) => {
-    const changes: Involved[] = [];
+    const made: Involved[] = [];
 
     const answer = actionOf(command.action)(
-      {
-        ...operations((change) => {
-          changes.push(change);
-        }),
-        enqueue,
-        world: current,
-      },
+      context((change) => {
+        made.push(change);
+      }),
       command
     );
 
@@ -164,7 +112,7 @@ export const make = () => {
       command,
       debug: answer.debug,
       id,
-      involved: [...changes, ...answer.involved],
+      involved: [...made, ...answer.involved],
     };
   };
 
@@ -174,13 +122,8 @@ export const make = () => {
     const now = world;
 
     for (const system of Catalog.systems) {
-      for (const entity of Record.values(now.entities)) {
-        if (
-          World.isIn(now, entity) &&
-          World.read(now, entity, system.component) !== undefined
-        ) {
-          system.run(forSystems, { entityId: entity.id, event });
-        }
+      for (const entityId of World.having(now, system.component)) {
+        system.run(direct, { entityId, event });
       }
     }
   };
@@ -191,12 +134,8 @@ export const make = () => {
    * A throw leaves the commands after the thrown one on the queue.
    */
   const run = () => {
-    for (
-      let next = Queue.take(queue);
-      Option.isSome(next);
-      next = Queue.take(queue)
-    ) {
-      const [command, rest] = next.value;
+    while (Arr.isReadonlyArrayNonEmpty(queue)) {
+      const [command, ...rest] = queue;
 
       queue = rest;
 
@@ -221,6 +160,6 @@ export const make = () => {
     create: direct.create,
     events: () => Arr.copy(record),
     send,
-    world: current,
+    world: () => world,
   };
 };

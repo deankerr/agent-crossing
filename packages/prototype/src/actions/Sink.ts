@@ -5,54 +5,45 @@ import { IsDeepLiquid } from "../components/IsDeepLiquid.ts";
 import { IsInWorld } from "../components/IsInWorld.ts";
 import { Where } from "../components/Where.ts";
 import type * as Action from "../engine/Action.ts";
-import * as Event from "../engine/Event.ts";
-import * as Space from "../engine/Space.ts";
-import * as World from "../engine/World.ts";
 import * as Cell from "../primitives/Cell.ts";
+import * as Space from "../Space.ts";
 
 /**
  * The actor sinks when it shares its cell with deep liquid: it leaves the
  * world, and keeps the cell it sank in.
  */
 export const sink: Action.Action = (ctx, command) => {
-  const world = ctx.world();
-  const actor = World.known(world, command.actorId);
+  const inWorld = ctx.read(command.actorId, IsInWorld);
 
   // Something else may have taken the actor out of the world before this
   // command's turn came. That is an outcome of the sink, and not an error.
-  if (!World.isIn(world, actor)) {
+  if (inWorld.found === null) {
     return {
       debug: { considered: [], reason: "not in the world" },
-      involved: [Event.found(world, actor, IsInWorld)],
+      involved: [inWorld],
     };
   }
 
-  const where = World.read(world, actor, Where);
+  const where = ctx.read(command.actorId, Where);
 
-  if (where === undefined || !Cell.equals(where, command.cell)) {
+  if (where.found === null || !Cell.equals(where.found, command.cell)) {
     return {
       debug: { considered: [], reason: "not in that cell" },
-      involved: [Event.found(world, actor, Where)],
+      involved: [where],
     };
   }
 
   const others = Arr.map(
-    Arr.filter(Space.entitiesAt(world, command.cell), (id) => id !== actor.id),
-    (id) => World.get(world, id)
+    Arr.filter(Space.at(ctx, command.cell), (id) => id !== command.actorId),
+    (id) => ctx.read(id, IsDeepLiquid)
   );
 
-  const considered = Arr.map(others, (entity) => ({
-    id: entity.id,
-    isDeepLiquid: World.read(world, entity, IsDeepLiquid) !== undefined,
+  const liquids = Arr.filter(others, (entry) => entry.found !== null);
+
+  const considered = Arr.map(others, (entry) => ({
+    id: entry.entityId,
+    isDeepLiquid: entry.found !== null,
   }));
-
-  const liquids = Arr.map(
-    Arr.filter(
-      others,
-      (entity) => World.read(world, entity, IsDeepLiquid) !== undefined
-    ),
-    (entity) => Event.found(world, entity, IsDeepLiquid)
-  );
 
   if (!Arr.isArrayNonEmpty(liquids)) {
     return {
@@ -61,14 +52,16 @@ export const sink: Action.Action = (ctx, command) => {
     };
   }
 
-  if (World.read(world, actor, IsCharacter) !== undefined) {
+  const character = ctx.read(command.actorId, IsCharacter);
+
+  if (character.found !== null) {
     return {
       debug: { considered, reason: "cannot be sunk" },
-      involved: [Event.found(world, actor, IsCharacter), ...liquids],
+      involved: [character, ...liquids],
     };
   }
 
-  ctx.unset(actor.id, IsInWorld);
+  ctx.unset(command.actorId, IsInWorld);
 
   return { debug: { considered, reason: "sank" }, involved: liquids };
 };
