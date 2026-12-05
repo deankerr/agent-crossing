@@ -1,36 +1,34 @@
 import * as Schema from "effect/Schema";
 
-import * as Entity from "../primitives/Entity.ts";
+import * as Cast from "./Cast.ts";
+import * as Change from "./Change.ts";
+import * as Send from "./Send.ts";
+import * as SimAction from "./SimAction.ts";
 
 /**
- * The things an event can do to the world: set a component, remove one, or
- * create an entity. Nothing deletes an entity: one whose cell is removed is
- * nowhere.
- */
-export const Change = Schema.Union([
-  Schema.Struct({
-    component: Schema.String,
-    entity: Entity.Id,
-    set: Schema.Unknown,
-  }),
-  Schema.Struct({ entity: Entity.Id, remove: Schema.String }),
-  Schema.Struct({ create: Schema.String, entity: Entity.Id }),
-]);
-
-/**
- * One thing that happened. The changes are the fact, and any view can show
- * them alone. The verb, with who did it and to what, says what sort of thing
- * it was, for a view that knows the verb. An event may change nothing.
+ * One effect that happened: the cause that gave it, with its full cast,
+ * the effect with its cast and data, the changes it made, and the numbers
+ * of the actions it queued. An effect with no cause is a refusal, given
+ * when the doer of an action lacked what it needs.
  */
 export const Event = Schema.Struct({
-  changes: Schema.Array(Change),
-  objects: Schema.Array(Entity.Id),
-  subject: Entity.Id,
-  verb: Schema.String,
+  cause: Schema.optionalKey(
+    Schema.Struct({ cast: Cast.Ids, name: Schema.String })
+  ),
+  changes: Schema.Array(Change.Change),
+  effect: Schema.Struct({
+    cast: Cast.Ids,
+    data: Send.Data,
+    name: Schema.String,
+  }),
+  sends: Schema.Array(Schema.Finite),
 });
 
-/** What an action did, in order, or why it did nothing. */
-export const Outcome = Schema.Union([
-  Schema.Struct({ events: Schema.Array(Event) }),
-  Schema.Struct({ refused: Schema.String }),
-]);
+/**
+ * An action as it was performed, with every event it gave, in order. None
+ * means nothing happened.
+ */
+export const Performed = Schema.Struct({
+  ...SimAction.Action.fields,
+  events: Schema.Array(Event),
+});

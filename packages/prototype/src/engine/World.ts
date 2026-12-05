@@ -1,4 +1,6 @@
+import { pipe } from "effect/Function";
 import * as Schema from "effect/Schema";
+import * as String from "effect/String";
 
 import type * as Component from "../primitives/Component.ts";
 import * as Entity from "../primitives/Entity.ts";
@@ -40,8 +42,8 @@ export const view = (world: State, id: string) => {
 };
 
 /**
- * The id a new entity of a prefab will get: the next one, or one further
- * along when several are made at once.
+ * The id the next new entity will get, from a base such as its prefab or
+ * its name: "apple tree" gives `apple-tree-12`.
  */
-export const newId = (world: State, prefab: string, offset = 0) =>
-  `${prefab}-${world.nextId + offset}`;
+export const newId = (world: State, base: string) =>
+  `${pipe(base, String.toLowerCase, String.replaceAll(" ", "-"))}-${world.nextId}`;
