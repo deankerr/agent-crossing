@@ -8,34 +8,28 @@ import { IsInWorld } from "../components/IsInWorld.ts";
 import type * as Component from "../primitives/Component.ts";
 import * as Entity from "../primitives/Entity.ts";
 
-/**
- * Every entity the world knows of, in the world or not, by id; the number
- * the next new entity's id ends in; and each prefab's components, by name.
- */
+/** Every entity the world knows of, in the world or not, by id. */
 export const World = Schema.Struct({
   entities: Schema.Record(Entity.Id, Entity.Entity),
-  nextId: Schema.Finite,
-  prefabs: Schema.Record(
-    Schema.String,
-    Schema.Record(Schema.String, Schema.Json)
-  ),
+});
+
+/**
+ * One change to one entity: the value a component became, `null` when it was
+ * unset.
+ */
+export const Change = Schema.Struct({
+  became: Schema.Json,
+  component: Schema.String,
+  entityId: Entity.Id,
 });
 
 type State = typeof World.Type;
 
 type Components = (typeof Entity.Entity.Type)["components"];
 
-/** A world with no entities, and the prefabs given. */
-export const make = (
-  prefabs: readonly { readonly components: Components; readonly name: string }[]
-) => {
-  const empty: State = {
-    entities: {},
-    nextId: 1,
-    prefabs: Record.fromEntries(
-      Arr.map(prefabs, (prefab) => [prefab.name, prefab.components])
-    ),
-  };
+/** A world with no entities. */
+export const make = () => {
+  const empty: State = { entities: {} };
 
   return empty;
 };
@@ -51,22 +45,19 @@ const known = (world: State, id: string) => {
   return entity;
 };
 
-// A component's value: the entity's own, else its prefab's, else `null`.
+// A component's value, or `null` when it is not set.
 const value = <Of extends Component.Value>(
-  world: State,
   entity: typeof Entity.Entity.Type,
   component: Component.Component<Of>
 ) => {
-  const found =
-    entity.components[component.name] ??
-    world.prefabs[entity.prefab]?.[component.name];
+  const found = entity.components[component.name];
 
   return component.is(found) ? found : null;
 };
 
 /**
  * One component of one entity the world knows of, in the world or not, as a
- * fact that can be cited: `found` is `null` when it is not set.
+ * fact a check can hold: `found` is `null` when it is not set.
  */
 export const read = <Of extends Component.Value>(
   world: State,
@@ -75,14 +66,14 @@ export const read = <Of extends Component.Value>(
 ) => ({
   component: component.name,
   entityId,
-  found: value(world, known(world, entityId), component),
+  found: value(known(world, entityId), component),
 });
 
 // The entities in the world, in the order they were made.
 const present = (world: State) =>
   Arr.filter(
     Record.values(world.entities),
-    (entity) => value(world, entity, IsInWorld) !== null
+    (entity) => value(entity, IsInWorld) !== null
   );
 
 /** The ids of the entities in the world that have a component. */
@@ -91,83 +82,37 @@ export const having = <Of extends Component.Value>(
   component: Component.Component<Of>
 ) =>
   Arr.map(
-    Arr.filter(
-      present(world),
-      (entity) => value(world, entity, component) !== null
-    ),
+    Arr.filter(present(world), (entity) => value(entity, component) !== null),
     (entity) => entity.id
   );
 
-// The world with one entity put in place of the one of its id.
-const replace = (world: State, entity: typeof Entity.Entity.Type) => ({
-  ...world,
-  entities: { ...world.entities, [entity.id]: entity },
-});
+/**
+ * The id a new entity from a prefab would get: the prefab's name, and the
+ * count of entities the world knows of plus one, since none is ever deleted.
+ */
+export const newId = (world: State, prefab: string) =>
+  `${pipe(prefab, String.toLowerCase, String.replaceAll(" ", "-"))}-${Record.size(world.entities) + 1}`;
 
 /**
- * A new entity from a prefab, in the world, with components of its own:
- * gives the new world, its id, and every component it was given, with
- * `isInWorld`. An unknown prefab throws.
+ * The world with one change made: the entity's value of the component set,
+ * or removed when it became `null`. An id the world has not seen joins it.
+ * The only way the world changes.
  */
-export const create = (
-  world: State,
-  prefab: string,
-  components: Components
-) => {
-  if (world.prefabs[prefab] === undefined) {
-    throw new Error(`There is no prefab ${prefab}.`);
-  }
-
-  const id = `${pipe(prefab, String.toLowerCase, String.replaceAll(" ", "-"))}-${world.nextId}`;
-  const own = { ...components, ...IsInWorld.of(true) };
+export const apply = (world: State, change: typeof Change.Type) => {
+  const components: Components =
+    world.entities[change.entityId]?.components ?? {};
 
   return {
-    components: own,
-    id,
-    world: {
-      ...replace(world, { components: own, id, prefab }),
-      nextId: world.nextId + 1,
+    ...world,
+    entities: {
+      ...world.entities,
+      [change.entityId]: {
+        components:
+          change.became === null
+            ? Record.remove(components, change.component)
+            : { ...components, [change.component]: change.became },
+        id: change.entityId,
+      },
     },
   };
 };
-
-/** The world with a component of an entity set to a value. */
-export const set = <Of extends Component.Value>(
-  world: State,
-  entityId: string,
-  component: Component.Component<Of>,
-  to: Of["Type"]
-) => {
-  const entity = known(world, entityId);
-
-  return replace(world, {
-    ...entity,
-    components: { ...entity.components, ...component.of(to) },
-  });
-};
-
-/** The world with an entity's own value of a component removed. */
-export const unset = <Of extends Component.Value>(
-  world: State,
-  entityId: string,
-  component: Component.Component<Of>
-) => {
-  const entity = known(world, entityId);
-
-  return replace(world, {
-    ...entity,
-    components: Record.remove(entity.components, component.name),
-  });
-};
-
-/**
- * Every entity the world knows of, in the world or not, as one record: its
- * id and prefab, and every component, its own over its prefab's.
- */
-export const view = (world: State) =>
-  Arr.map(Record.values(world.entities), (entity) => ({
-    id: entity.id,
-    prefab: entity.prefab,
-    ...world.prefabs[entity.prefab],
-    ...entity.components,
-  }));

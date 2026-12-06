@@ -2,7 +2,7 @@ import * as Arr from "effect/Array";
 
 import { IsDeepLiquid } from "../components/IsDeepLiquid.ts";
 import { Where } from "../components/Where.ts";
-import * as System from "../engine/System.ts";
+import * as Reaction from "../engine/Reaction.ts";
 import * as Cell from "../primitives/Cell.ts";
 import * as Space from "../Space.ts";
 
@@ -10,7 +10,7 @@ import * as Space from "../Space.ts";
  * When something comes to a deep liquid's cell, it is told to sink there.
  * Whether it can be sunk is for the sink to say.
  */
-export const DeepLiquid = System.make(
+export const DeepLiquid = Reaction.make(
   "DeepLiquid",
   IsDeepLiquid,
   (ctx, { entityId, event }) => {
@@ -29,8 +29,6 @@ export const DeepLiquid = System.make(
         action: "sink",
         actorId: arrival.entityId,
         cell: here,
-        issuer: { entityId, system: "DeepLiquid" },
-        respondsTo: event.id,
       });
     }
   }

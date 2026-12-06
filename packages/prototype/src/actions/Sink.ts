@@ -1,11 +1,9 @@
-import * as Arr from "effect/Array";
-
 import { IsCharacter } from "../components/IsCharacter.ts";
 import { IsDeepLiquid } from "../components/IsDeepLiquid.ts";
 import { IsInWorld } from "../components/IsInWorld.ts";
 import { Where } from "../components/Where.ts";
 import type * as Action from "../engine/Action.ts";
-import * as Cell from "../primitives/Cell.ts";
+import * as Check from "../engine/Check.ts";
 import * as Space from "../Space.ts";
 
 /**
@@ -13,55 +11,35 @@ import * as Space from "../Space.ts";
  * world, and keeps the cell it sank in.
  */
 export const sink: Action.Action = (ctx, command) => {
-  const inWorld = ctx.read(command.actorId, IsInWorld);
+  const inWorld = Check.set(ctx.read(command.actorId, IsInWorld));
 
   // Something else may have taken the actor out of the world before this
   // command's turn came. That is an outcome of the sink, and not an error.
-  if (inWorld.found === null) {
-    return {
-      debug: { considered: [], reason: "not in the world" },
-      involved: [inWorld],
-    };
+  if (!inWorld.passed) {
+    return { checks: [inWorld] };
   }
 
-  const where = ctx.read(command.actorId, Where);
+  const where = Check.equals(ctx.read(command.actorId, Where), command.cell);
 
-  if (where.found === null || !Cell.equals(where.found, command.cell)) {
-    return {
-      debug: { considered: [], reason: "not in that cell" },
-      involved: [where],
-    };
+  if (!where.passed) {
+    return { checks: [inWorld, where] };
   }
 
-  const others = Arr.map(
-    Arr.filter(Space.at(ctx, command.cell), (id) => id !== command.actorId),
-    (id) => ctx.read(id, IsDeepLiquid)
+  const there = Check.some(
+    Space.search(ctx, [command.cell], IsDeepLiquid, [command.actorId])
   );
 
-  const liquids = Arr.filter(others, (entry) => entry.found !== null);
-
-  const considered = Arr.map(others, (entry) => ({
-    id: entry.entityId,
-    isDeepLiquid: entry.found !== null,
-  }));
-
-  if (!Arr.isArrayNonEmpty(liquids)) {
-    return {
-      debug: { considered, reason: "no deep liquid there" },
-      involved: [],
-    };
+  if (!there.passed) {
+    return { checks: [inWorld, where, there] };
   }
 
-  const character = ctx.read(command.actorId, IsCharacter);
+  const character = Check.unset(ctx.read(command.actorId, IsCharacter));
 
-  if (character.found !== null) {
-    return {
-      debug: { considered, reason: "cannot be sunk" },
-      involved: [character, ...liquids],
-    };
+  if (!character.passed) {
+    return { checks: [inWorld, where, there, character] };
   }
 
   ctx.unset(command.actorId, IsInWorld);
 
-  return { debug: { considered, reason: "sank" }, involved: liquids };
+  return { checks: [inWorld, where, there, character] };
 };

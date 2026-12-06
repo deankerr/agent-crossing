@@ -1,66 +1,50 @@
-import * as Arr from "effect/Array";
-
 import { IsCookable } from "../components/IsCookable.ts";
 import { IsCooked } from "../components/IsCooked.ts";
 import { IsFire } from "../components/IsFire.ts";
 import { IsInWorld } from "../components/IsInWorld.ts";
 import { Where } from "../components/Where.ts";
 import type * as Action from "../engine/Action.ts";
+import * as Check from "../engine/Check.ts";
 import * as Cell from "../primitives/Cell.ts";
+import * as Space from "../Space.ts";
 
 /** The actor is cooked when a fire is one step from its cell. */
 export const cook: Action.Action = (ctx, command) => {
-  const inWorld = ctx.read(command.actorId, IsInWorld);
+  const inWorld = Check.set(ctx.read(command.actorId, IsInWorld));
 
   // Something else may have taken the actor out of the world before this
   // command's turn came. That is an outcome of the cook, and not an error.
-  if (inWorld.found === null) {
-    return {
-      debug: { fires: [], reason: "not in the world" },
-      involved: [inWorld],
-    };
+  if (!inWorld.passed) {
+    return { checks: [inWorld] };
   }
 
-  const where = ctx.read(command.actorId, Where);
+  const where = Check.equals(ctx.read(command.actorId, Where), command.cell);
 
-  if (where.found === null || !Cell.equals(where.found, command.cell)) {
-    return {
-      debug: { fires: [], reason: "not in that cell" },
-      involved: [where],
-    };
+  if (!where.passed) {
+    return { checks: [inWorld, where] };
   }
 
-  const fires = Arr.filter(ctx.having(IsFire), (id) => {
-    const there = ctx.read(id, Where).found;
+  const beside = Check.some(
+    Space.search(ctx, Cell.oneStepFrom(command.cell), IsFire, [])
+  );
 
-    return there !== null && Cell.isOneStep(there, command.cell);
-  });
-
-  const cited = Arr.map(fires, (id) => ctx.read(id, IsFire));
-
-  if (!Arr.isArrayNonEmpty(cited)) {
-    return { debug: { fires, reason: "no fire beside" }, involved: [] };
+  if (!beside.passed) {
+    return { checks: [inWorld, where, beside] };
   }
 
-  const cookable = ctx.read(command.actorId, IsCookable);
+  const cookable = Check.set(ctx.read(command.actorId, IsCookable));
 
-  if (cookable.found === null) {
-    return {
-      debug: { fires, reason: "cannot be cooked" },
-      involved: [cookable, ...cited],
-    };
+  if (!cookable.passed) {
+    return { checks: [inWorld, where, beside, cookable] };
   }
 
-  const cooked = ctx.read(command.actorId, IsCooked);
+  const cooked = Check.unset(ctx.read(command.actorId, IsCooked));
 
-  if (cooked.found !== null) {
-    return {
-      debug: { fires, reason: "already cooked" },
-      involved: [cooked, ...cited],
-    };
+  if (!cooked.passed) {
+    return { checks: [inWorld, where, beside, cookable, cooked] };
   }
 
   ctx.set(command.actorId, IsCooked, true);
 
-  return { debug: { fires, reason: "cooked" }, involved: cited };
+  return { checks: [inWorld, where, beside, cookable, cooked] };
 };

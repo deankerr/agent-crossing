@@ -5,7 +5,13 @@
       {
         "name": "@effect/language-service",
         "diagnostics": false,
-        "allowedUnstableApis": ["@effect/platform-bun/BunRuntime"]
+        "allowedUnstableApis": [
+          "@effect/platform-bun/BunFileSystem",
+          "@effect/platform-bun/BunPath",
+          "@effect/platform-bun/BunRuntime",
+          "effect/FileSystem",
+          "effect/Path"
+        ]
       }
     ]
   },

@@ -1,8 +1,9 @@
 import type * as Entity from "./Entity.ts";
 
 /**
- * What an entity starts as: a name and its components. Each prefab has a
- * file of its own under `prefabs/`, and none is named here.
+ * A template for an entity: a name, and the components copied onto each
+ * entity made from it. Each prefab has a file of its own under `prefabs/`,
+ * and none is named here.
  */
 export const make = (
   name: string,

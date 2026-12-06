@@ -2,13 +2,8 @@ import * as Schema from "effect/Schema";
 
 export const Id = Schema.String;
 
-/**
- * One thing in the world: an id, the prefab it was made from, and the
- * components that are its own. The rest of its components are read from its
- * prefab.
- */
+/** One thing in the world: an id and its components. */
 export const Entity = Schema.Struct({
   components: Schema.Record(Schema.String, Schema.Json),
   id: Id,
-  prefab: Schema.String,
 });
