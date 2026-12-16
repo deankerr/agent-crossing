@@ -49,11 +49,12 @@ export const replay = (
  * A simulation: one world, which starts empty, a queue of commands, and the
  * record of every event so far. The queue and the record last across calls.
  *
- * `create` builds the world directly. No entity is ever deleted: one that
- * leaves the world loses `isInWorld` and keeps the rest. `send` puts a
- * command on the queue, with an id, runs the loop until the queue is empty,
- * and gives back the id. `events` gives the record, `start` the world the
- * record starts from, and `world` the world as it is now.
+ * `create` builds the world directly, unrecorded; an action's `ctx.create`
+ * makes an entity the same way, recorded in its event. No entity is ever
+ * deleted: one that leaves the world loses `isInWorld` and keeps the rest.
+ * `send` puts a command on the queue, with an id, runs the loop until the
+ * queue is empty, and gives back the id. `events` gives the record, `start`
+ * the world the record starts from, and `world` the world as it is now.
  */
 export const make = () => {
   let world = World.make();
@@ -84,6 +85,33 @@ export const make = () => {
     read: (entityId, component) => World.read(world, entityId, component),
   };
 
+  // A new entity, each component it starts with written as a change from
+  // `null`, and its id: the prefab's components, its name as `prefab`,
+  // `isInWorld`, then the components given over the prefab's. A given value
+  // of `null` is not set.
+  const build = (
+    prefab: string,
+    components: (typeof Entity.Entity.Type)["components"],
+    write: (change: Change) => void
+  ) => {
+    const entityId = World.newId(world, prefab);
+
+    const starting = Record.toEntries({
+      ...prefabNamed(prefab).components,
+      ...PrefabName.of(prefab),
+      ...IsInWorld.of(true),
+      ...components,
+    });
+
+    for (const [component, became] of starting) {
+      if (became !== null) {
+        write({ became, component, entityId, found: null });
+      }
+    }
+
+    return entityId;
+  };
+
   // One command carried out: its action is called, with each change it makes
   // applied to the world and recorded, and the event that gives is assembled.
   const carryOut = (command: Order) => {
@@ -96,6 +124,7 @@ export const make = () => {
 
     const acting: Context.Acting = {
       ...reading,
+      create: (prefab, components) => build(prefab, components, commit),
       set: (entityId, component, value) => {
         commit({ ...World.read(world, entityId, component), became: value });
       },
@@ -141,18 +170,24 @@ export const make = () => {
   /**
    * The core loop: take the next command off the queue, carry it out, add
    * its event to the record and notify the reactions, until the queue is
-   * empty. A throw leaves the commands after the thrown one on the queue.
+   * empty. What the reactions enqueue in response to an event goes to the
+   * front of the queue, in the order it was enqueued: everything that follows
+   * from a command is resolved before the next command that was waiting. A
+   * throw leaves the commands after the thrown one on the queue.
    */
   const run = () => {
     while (Arr.isReadonlyArrayNonEmpty(queue)) {
-      const [command, ...rest] = queue;
+      const [command, ...waiting] = queue;
 
-      queue = rest;
+      queue = waiting;
 
       const event = carryOut(command);
 
       record.push(event);
+
+      queue = [];
       notify(event);
+      queue = [...queue, ...waiting];
     }
   };
 
@@ -173,26 +208,14 @@ export const make = () => {
     return id;
   };
 
-  // The developer's way to build a world, unrecorded: a new entity in the
-  // world, with the prefab's components, its name as `prefab`, and the
-  // components given over the prefab's. Gives its id.
+  // The developer's way to build a world, unrecorded. Gives the id.
   const create = (
     prefab: string,
     components: (typeof Entity.Entity.Type)["components"]
-  ) => {
-    const entityId = World.newId(world, prefab);
-
-    for (const [component, became] of Record.toEntries({
-      ...prefabNamed(prefab).components,
-      ...PrefabName.of(prefab),
-      ...IsInWorld.of(true),
-      ...components,
-    })) {
-      world = World.apply(world, { became, component, entityId });
-    }
-
-    return entityId;
-  };
+  ) =>
+    build(prefab, components, (change) => {
+      world = World.apply(world, change);
+    });
 
   return {
     create,

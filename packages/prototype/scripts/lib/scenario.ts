@@ -97,7 +97,7 @@ export const show = (played: ReturnType<typeof play>) =>
   Arr.join(
     [
       `## ${played.title}`,
-      ...Arr.flatMap(played.events, View.event),
+      ...View.record(played.events),
       ...(played.thrown === null ? [] : [`thrown: ${played.thrown}`]),
       ...replayCheck(played),
       "world:",

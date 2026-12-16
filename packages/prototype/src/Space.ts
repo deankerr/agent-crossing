@@ -1,5 +1,6 @@
 import * as Arr from "effect/Array";
 
+import { IsFalling } from "./components/IsFalling.ts";
 import { Where } from "./components/Where.ts";
 import type * as Context from "./engine/Context.ts";
 import type * as Event from "./engine/Event.ts";
@@ -39,10 +40,38 @@ export const search = <Of extends Component.Value>(
   except,
 });
 
-/** Each entity whose `where` an event changed, and the cell it came to. */
-export const arrivals = (event: typeof Event.Event.Type) =>
+/**
+ * Each entity whose `where` an event changed and that is not falling, and the
+ * cell it came to: it moved there or was placed there. A falling thing has
+ * not arrived yet.
+ */
+export const arrivals = (
+  ctx: Context.Reading,
+  event: typeof Event.Event.Type
+) =>
   Arr.flatMap(event.changes, (change) =>
-    change.component === Where.name && Where.is(change.became)
+    change.component === Where.name &&
+    Where.is(change.became) &&
+    ctx.read(change.entityId, IsFalling).found === null
       ? [{ cell: change.became, entityId: change.entityId }]
       : []
   );
+
+/** Each entity an event stopped falling, and the cell it landed in. */
+export const landings = (
+  ctx: Context.Reading,
+  event: typeof Event.Event.Type
+) =>
+  Arr.flatMap(event.changes, (change) => {
+    if (
+      change.component !== IsFalling.name ||
+      change.found === null ||
+      change.became !== null
+    ) {
+      return [];
+    }
+
+    const cell = ctx.read(change.entityId, Where).found;
+
+    return cell === null ? [] : [{ cell, entityId: change.entityId }];
+  });

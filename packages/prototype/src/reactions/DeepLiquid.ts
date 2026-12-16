@@ -7,7 +7,7 @@ import * as Cell from "../primitives/Cell.ts";
 import * as Space from "../Space.ts";
 
 /**
- * When something comes to a deep liquid's cell, it is told to sink there.
+ * When something arrives or lands in a deep liquid's cell, it is told to sink there.
  * Whether it can be sunk is for the sink to say.
  */
 export const DeepLiquid = Reaction.make(
@@ -20,8 +20,9 @@ export const DeepLiquid = Reaction.make(
       return;
     }
 
-    const arrived = Arr.filter(Space.arrivals(event), (arrival) =>
-      Cell.equals(arrival.cell, here)
+    const arrived = Arr.filter(
+      [...Space.arrivals(ctx, event), ...Space.landings(ctx, event)],
+      (arrival) => Cell.equals(arrival.cell, here)
     );
 
     for (const arrival of arrived) {

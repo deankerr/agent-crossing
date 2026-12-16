@@ -1,8 +1,10 @@
 import * as Arr from "effect/Array";
 import * as Formatter from "effect/Formatter";
+import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import type * as Schema from "effect/Schema";
+import * as String from "effect/String";
 
 import { PrefabName } from "../../src/components/PrefabName.ts";
 import { Where } from "../../src/components/Where.ts";
@@ -82,8 +84,8 @@ const check = (made: typeof Check.Check.Type) => {
   ];
 };
 
-/** An event: its id and command, each change, then each check its action made. */
-export const event = (happened: typeof Event.Event.Type) => {
+// An event: its id and command, each change, then each check its action made.
+const event = (happened: typeof Event.Event.Type) => {
   const { action, actorId, cell } = happened.command;
 
   return [
@@ -96,6 +98,42 @@ export const event = (happened: typeof Event.Event.Type) => {
     ...Arr.flatMap(happened.checks, check),
   ];
 };
+
+// Each event with how many events lead to it: 0 for one an outside command
+// gave, and one more than the event its command responds to for any other.
+// An event always comes after the one its command responds to.
+const chained = (events: readonly (typeof Event.Event.Type)[]) =>
+  Arr.reduce(
+    events,
+    Arr.empty<{
+      readonly depth: number;
+      readonly happened: typeof Event.Event.Type;
+    }>(),
+    (known, happened) => {
+      const before = Arr.findFirst(
+        known,
+        (entry) => entry.happened.id === happened.command.respondsTo
+      );
+
+      const depth = Option.match(before, {
+        onNone: () => 0,
+        onSome: (entry) => entry.depth + 1,
+      });
+
+      return [...known, { depth, happened }];
+    }
+  );
+
+/**
+ * The record: each event, indented under the event its command responds to.
+ * The chain is read from `respondsTo`; nothing else holds it.
+ */
+export const record = (events: readonly (typeof Event.Event.Type)[]) =>
+  Arr.flatMap(chained(events), ({ depth, happened }) => {
+    const indent = String.repeat(depth)("    ");
+
+    return Arr.map(event(happened), (line) => `${indent}${line}`);
+  });
 
 /**
  * The world, one line per entity, in the world or not: its id and prefab,

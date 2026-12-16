@@ -15,7 +15,11 @@ export const make = <const Name extends string, Of extends Value>(
 ) => ({
   is: Schema.is(schema),
   name,
-  of: (value: Of["Type"]) => ({ [name]: value }),
+  // A method, so a component of any schema can stand in a list of components
+  // of any value, as the catalog's reactions do.
+  of(value: Of["Type"]) {
+    return { [name]: value };
+  },
   schema,
 });
 

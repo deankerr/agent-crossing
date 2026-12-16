@@ -18,3 +18,18 @@ export const oneStepFrom = (cell: Spot) => [
   { x: cell.x + 1, y: cell.y },
   { x: cell.x - 1, y: cell.y },
 ];
+
+/**
+ * The eight cells around a cell, in reading order: the row above from west to
+ * east, then west and east, then the row below from west to east.
+ */
+export const around = (cell: Spot) => [
+  { x: cell.x - 1, y: cell.y - 1 },
+  { x: cell.x, y: cell.y - 1 },
+  { x: cell.x + 1, y: cell.y - 1 },
+  { x: cell.x - 1, y: cell.y },
+  { x: cell.x + 1, y: cell.y },
+  { x: cell.x - 1, y: cell.y + 1 },
+  { x: cell.x, y: cell.y + 1 },
+  { x: cell.x + 1, y: cell.y + 1 },
+];

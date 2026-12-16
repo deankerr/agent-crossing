@@ -2,6 +2,14 @@
 
 Scenarios described as things that could happen in the world. Requirements from a user's view, not an implementation.
 
+Deferred, and not being built yet:
+
+- Time: growing, healing, cooking over time, fire dying out, the toaster.
+- Chance: no randomness right now. A scenario decides what a tree holds and where things stand when it builds the world.
+- Speech: Luna's "Oww!".
+- Inventory management: naming one held thing to bury, drop or replant.
+- Perception: Look, the statements Fred is given, and what a character knows.
+
 ## Fruit trees (the original story)
 
 Borrowed from Animal Crossing. Already refined into `notes/stories/fruit-trees.md`; the original wording:
@@ -42,7 +50,7 @@ Answers to follow-up questions:
 - You can only know what is buried if you buried it and remember, or observed another character burying it.
 - Shaking an empty tree: the agent's message can say nothing could be found in the tree.
 - What falls out of leaves: something invented that is only found in trees (in AC often bells, but no currency now; an abandoned beehive?), or something from existing entities: lanterns, mushrooms, signs. It doesn't have to make realistic sense. "The point is to enforce dynamic systems."
-- The story isn't a strict requirements list; it is something to iterate towards. Deferred items are annotated, optionally with an initial variation. "I don't want concepts to be not recorded and lost because they're not ideal to approach with similar priority to thematically closely related points."
+- Deferred items are annotated, optionally with an initial variation.
 
 ## Shakeable fruit trees (first slice)
 
@@ -119,13 +127,6 @@ Variations raised:
 - A dog NPC that might run towards a nearby character.
 - "Apple cooks", "Welt heals", "Fruit grows back" involve time, an external force. The welt might be healed by a human clicking a "Heal" button in the UI after clicking Luna; "Welt heals" doesn't care why.
 
-## Prototype slice: Luna's last chop
-
-- The chain begins with Luna chopping a tree that has 1 of 3 hit points. Only this chain runs.
-- Luna, an apple tree and water already in the world. Chop is something a character can do at any time (no axe).
-- Apples and logs placed in a predictable pattern that suits the story.
-- Later: hit points removed; the tree has no in-between state.
-
 ## Tools and simple rules
 
 - Luna has `hasAxe`, `hasShovel`, `hasSledgehammer`. A subject must possess one to perform its action (Chop requires `hasAxe`) and be in an adjacent cell. Each action can target a specific entity, or a cell, applying to every entity in it.
@@ -133,17 +134,16 @@ Variations raised:
 - Shovel on something `isRooted`: removed.
 - Axe on something `isFlora`: drops its products around it and is removed, UNLESS `isTree`: drops two logs around it and becomes a stump.
 - Any entity sharing a tile with water sinks, unless `isCharacter` (Luna is).
-- An entity can Move to an adjacent cell; nothing prevents movement. Move cannot target an entity.
+- An entity can Move one cell in the 4 cardinal directions, unless something blocks the cell. Move cannot target an entity. Other movement patterns could exist.
 - An entity can Read another entity with a `message` component.
 - An entity can Look and get the entities within 2 rings.
 - A flower patch can be trampled by an entity with `isCharacter`.
-- Later: Move is one cell in the 4 cardinal directions; other movement patterns could exist.
 
 ## Moving into a blocked cell
 
 - Fred can observe Luna move to an adjacent cell, and Luna try to move to a cell with a tree: no components changed.
 - Not a simple binary outcome: "Luna failed to move because the cell is occupied by a tree", "...because this tree values its personal space", "...because this tree is on fire", "...because this cell contains toxic gas". Same resulting state, different colour.
-- More than one entity may block; at first the event has an entry for every entity considered.
+- More than one entity may block.
 - Reading an event: "the actor is Luna, a move command, no update to components, but we can see 'tree' and 'isOnFire'". A comical uninformed reading: "Luna tried to move to 3,1 - but Luna didn't appear to do anything. By the way, it also says here that a tree is on fire in that same cell that Luna wanted to move to."
 
 ## Things that react to movement
@@ -160,8 +160,7 @@ Variations raised:
 
 - The apple and water share a cell; the apple sinks. The event: the two entities involved, the apple disappeared, the apple sunk. "Sunk" is colour: text says "The apple sunk in the water." instead of "The apple disappeared."; the spectator plays a splash and a sound instead of just removing it.
 - Characters are not sunk: we don't want to permanently remove them. If one is tested, nothing happens; it just shares the cell with water.
-- Water may sink many things, so the water would own the effect. Things that aren't water could sink too: magma, beer, dirty water. `sinkable`/`sinker`, `canBeSunk`/`canSinkEntities`, any names.
-- An idea: anything `liquid`/`deep` sinks entities, and the same property lets a character fish in that cell. Later named: water `IsDeepLiquid`.
+- Water may sink many things, so the water owns it. Things that aren't water could sink too: magma, beer, dirty water. Anything that is a deep liquid sinks entities, and the same property could let a character fish in that cell.
 - Starting with an apple and water in the same cell, they just coexist; a sink action could then sink it. But it should happen automatically, without someone watching.
 - A spectator Sink tool: click an apple on the ground. Can it sink? "Well... yes, why not?" Text: "The apple sunk." or "The apple sunk into the grass." or "The apple disappeared." Whether Sink requires a sinker in the cell is a choice, and the tool could be configured either way.
 - A spectator axe tool: click a tree to chop it. Does the tree require a character standing next to it to be felled? No.
@@ -171,7 +170,7 @@ Variations raised:
 
 - Two waters on one cell: one water would sink the other, and that would be the end of it. "`isWater` preventing sinking is a band aid that masks the real issue."
 - Both waters intend to sink the apple. One removes it before the other resolves. Or a duck in an adjacent cell eats it first, and neither water gets to sink it. The sinking, the water and the duck need no code that knows about each other; it's decided outside them.
-- A sink whose sinker and sinkee no longer share a cell fails, with a message saying so. "Would that look weird? Yes. But presumably it was caused on purpose because this should never 'naturally' happen by game rules."
+- A sink whose sinker and sinkee no longer share a cell fails, and the event shows why. "Would that look weird? Yes. But presumably it was caused on purpose because this should never 'naturally' happen by game rules."
 
 ## Arbitrary inputs
 
@@ -180,4 +179,4 @@ Variations raised:
 ## Prefabs asked for
 
 - Glyph component; oak tree and acorn; berry bush and berries; rock; sign; campfire; flame; tall grass; axe; shovel; stump; flower patch; pebbles.
-- Flora "produce" matching entities: their seed/fruit. Before time existed, each producer produced when it was the target of a Produce action, into its own inventory, not onto the ground.
+- Flora "produce" matching entities: their seed/fruit. Until time exists, a producer could produce when it is the target of a Produce action, into its own inventory, not onto the ground.

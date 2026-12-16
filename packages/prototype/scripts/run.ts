@@ -10,10 +10,20 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
 import * as Scenario from "./lib/scenario.ts";
+import { berryBush } from "./scenarios/berry-bush.ts";
 import { campfire } from "./scenarios/campfire.ts";
+import { chopRefused } from "./scenarios/chop-refused.ts";
+import { chopping } from "./scenarios/chopping.ts";
+import { digging } from "./scenarios/digging.ts";
+import { dugUpTree } from "./scenarios/dug-up-tree.ts";
+import { felledByHand } from "./scenarios/felled-by-hand.ts";
 import { gone } from "./scenarios/gone.ts";
+import { ontoAMushroom } from "./scenarios/onto-a-mushroom.ts";
+import { reading } from "./scenarios/reading.ts";
 import { sinking } from "./scenarios/sinking.ts";
+import { smashing } from "./scenarios/smashing.ts";
 import { toldToSink } from "./scenarios/told-to-sink.ts";
+import { trampling } from "./scenarios/trampling.ts";
 import { twoWaters } from "./scenarios/two-waters.ts";
 import { unknownId } from "./scenarios/unknown-id.ts";
 import { walking } from "./scenarios/walking.ts";
@@ -29,6 +39,16 @@ const scenarios = [
   ["campfire", campfire],
   ["water-by-campfire", waterByCampfire],
   ["unknown-id", unknownId],
+  ["chopping", chopping],
+  ["chop-refused", chopRefused],
+  ["felled-by-hand", felledByHand],
+  ["smashing", smashing],
+  ["berry-bush", berryBush],
+  ["digging", digging],
+  ["dug-up-tree", dugUpTree],
+  ["reading", reading],
+  ["trampling", trampling],
+  ["onto-a-mushroom", ontoAMushroom],
 ] as const;
 
 const names = Arr.map(scenarios, ([name]) => name);

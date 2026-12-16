@@ -1,4 +1,5 @@
 import type * as Component from "../primitives/Component.ts";
+import type * as Entity from "../primitives/Entity.ts";
 import type * as Command from "./Command.ts";
 
 /**
@@ -37,10 +38,20 @@ export interface Reacting extends Reading {
 }
 
 /**
- * What an action can do: read the world, and change it. Each change is
- * recorded into the action's event.
+ * What an action can do: read the world, change it, and create in it. Each
+ * change is recorded into the action's event.
  */
 export interface Acting extends Reading {
+  /**
+   * A new entity, as the simulation's `create` makes one, and its id: every
+   * component it starts with is recorded as a change from `null`. A given
+   * value of `null` is not set. An unknown prefab throws.
+   */
+  readonly create: (
+    prefab: string,
+    components: (typeof Entity.Entity.Type)["components"]
+  ) => string;
+
   /** `set` and `unset` throw for an id the world never knew. */
   readonly set: <Of extends Component.Value>(
     entityId: string,

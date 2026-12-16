@@ -7,7 +7,7 @@ import * as Cell from "../primitives/Cell.ts";
 import * as Space from "../Space.ts";
 
 /**
- * When something comes to a cell one step from a fire, it is told to cook
+ * When something arrives or lands one step from a fire, it is told to cook
  * there. Whether it can be cooked is for the cook to say.
  */
 export const Fire = Reaction.make(
@@ -20,8 +20,9 @@ export const Fire = Reaction.make(
       return;
     }
 
-    const beside = Arr.filter(Space.arrivals(event), (arrival) =>
-      Cell.isOneStep(arrival.cell, here)
+    const beside = Arr.filter(
+      [...Space.arrivals(ctx, event), ...Space.landings(ctx, event)],
+      (arrival) => Cell.isOneStep(arrival.cell, here)
     );
 
     for (const arrival of beside) {
